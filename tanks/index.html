@@ -3,54 +3,58 @@
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
 <style>
 /* VOICE occasion: party game on one phone
-   IDEA a toy tank arena on a sand table, seen in 3D, each player holding a corner
-   PICTURE the live 3D arena, edge to edge, with a top-down minimap in the top-right
-   COLOUR sand #e9d3a3, ink #2b1d0e, player red/blue/green/yellow, hazard yellow
+   IDEA a toy tank arena seen from inside each tank, split screen like a couch game
+   PICTURE each player's first-person view filling their half, with their own minimap
+   COLOUR sand #e9d3a3, desert sky, ink #2b1d0e, player red/blue/green/yellow, hazard yellow
    TYPE Lilita One + system sans
-   LAYOUT arena fills screen; minimap top-right; each player's big + jump buttons in their corner */
+   LAYOUT screen split per player (halves for 2, quarters for 3-4); buttons bottom of each view, minimap top */
 :root{color-scheme:light}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
-body{background:#d9bf8a;color:#2b1d0e;font:16px/1.4 system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+body{background:#2b1d0e;color:#2b1d0e;font:16px/1.4 system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
 [hidden]{display:none!important}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
-#mini{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));z-index:3;border-radius:12px;background:#fff7e6;box-shadow:0 4px 0 #8a6a3a,0 0 0 3px #8a6a3a;pointer-events:none}
-.pad{position:fixed;display:flex;align-items:flex-end;gap:10px;z-index:2}
-.pad.top{transform:rotate(180deg)}
+.view{position:fixed;overflow:hidden;pointer-events:none;box-shadow:inset 0 0 0 2px #2b1d0e}
+.view.rot{transform:rotate(180deg)}
+.view.dead{background:rgba(60,0,0,.25)}
+.mini{position:absolute;top:10px;right:10px;border-radius:10px;box-shadow:0 0 0 3px #8a6a3a,0 4px 0 3px #8a6a3a}
+.view.mr .mini{right:auto;left:10px}
+.tag{position:absolute;top:10px;left:12px;font:20px 'Lilita One',system-ui;color:#fff;-webkit-text-stroke:1px rgba(0,0,0,.45)}
+.view.mr .tag{left:auto;right:12px}
+.cross{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid rgba(255,255,255,.85);border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.cross::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff}
+.vmsg{position:absolute;left:0;right:0;top:32%;text-align:center;font:clamp(30px,8vmin,64px)/1 'Lilita One',system-ui;color:#fff;-webkit-text-stroke:2px rgba(0,0,0,.4)}
+.vmsg small{display:block;font-size:.42em;margin-top:8px}
+.pad{position:absolute;bottom:12px;left:12px;display:flex;align-items:flex-end;gap:10px;pointer-events:auto}
+.view.pr .pad{left:auto;right:12px;flex-direction:row-reverse}
 .pad .info{display:flex;flex-direction:column;align-items:center;gap:4px}
 .btn{border:0;border-radius:50%;color:#fff;font:20px 'Lilita One',system-ui;display:grid;place-items:center;touch-action:none;box-shadow:inset 0 -6px 0 rgba(0,0,0,.25),0 3px 0 rgba(0,0,0,.25);cursor:pointer;position:relative}
-.main{width:96px;height:96px}
-.jump{width:58px;height:58px;font-size:14px;background:#3a3a3a}
+.main{width:88px;height:88px}
+.jump{width:56px;height:56px;font-size:14px;background:#3a3a3a}
 .btn.on{transform:translateY(3px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
-.jump svg{position:absolute;inset:-5px;width:68px;height:68px;transform:rotate(-90deg);pointer-events:none}
+.jump svg{position:absolute;inset:-5px;width:66px;height:66px;transform:rotate(-90deg);pointer-events:none}
 .score{font:26px 'Lilita One',system-ui;color:#fff;-webkit-text-stroke:1px rgba(0,0,0,.35)}
 .ammo{display:flex;gap:3px}
-.ammo i{width:8px;height:14px;border-radius:3px;background:rgba(0,0,0,.25)}
+.ammo i{width:8px;height:14px;border-radius:3px;background:rgba(0,0,0,.3)}
 .ammo i.f{background:#fff}
-#menu,#msg{position:fixed;inset:0;display:grid;place-items:center;z-index:5;padding:16px}
-#menu{background:rgba(43,29,14,.45)}
+#menu{position:fixed;inset:0;display:grid;place-items:center;z-index:5;padding:16px;background:rgba(43,29,14,.45)}
 .card{background:#fff7e6;border-radius:22px;padding:24px 22px;max-width:380px;width:100%;text-align:center;box-shadow:0 8px 0 #8a6a3a}
-.card h1{font:44px/1.05 'Lilita One',system-ui;margin:0 0 6px;letter-spacing:-.01em}
+.card h1{font:42px/1.05 'Lilita One',system-ui;margin:0 0 6px;letter-spacing:-.01em}
 .card p{margin:6px 0;font-size:15px}
 .pick{display:flex;gap:10px;justify-content:center;margin:16px 0 8px}
 .pick button{font:24px 'Lilita One',system-ui;width:76px;height:64px;border-radius:16px;border:0;background:#e9d3a3;color:#2b1d0e;box-shadow:0 4px 0 #8a6a3a;cursor:pointer}
 .pick button.sel{background:#e5392f;color:#fff;box-shadow:0 4px 0 #8c1d17}
 .go{font:26px 'Lilita One',system-ui;border:0;border-radius:16px;background:#2fa84f;color:#fff;padding:12px 40px;box-shadow:0 5px 0 #17652c;cursor:pointer;margin-top:8px}
 .keys{font-size:13px;color:#6b5434;margin-top:12px}
-#msg{pointer-events:none}
-#msg div{font:clamp(36px,9vw,72px)/1 'Lilita One',system-ui;color:#fff;-webkit-text-stroke:2px rgba(0,0,0,.4);text-align:center}
-#msg small{display:block;font-size:.4em;margin-top:10px}
-#err{position:fixed;inset:auto 16px 50% 16px;text-align:center;font-weight:600;z-index:9}
+#err{position:fixed;inset:auto 16px 50% 16px;text-align:center;font-weight:600;color:#fff;z-index:9}
 </style>
 
 <canvas id="c"></canvas>
-<canvas id="mini"></canvas>
-<div id="pads"></div>
-<div id="msg" hidden><div id="msgt"></div></div>
+<div id="views"></div>
 <div id="menu">
   <div class="card">
-    <h1>Desert Tanks 3D</h1>
-    <p>Your tank spins by itself.</p>
+    <h1>Desert Tanks: Cockpit</h1>
+    <p>Split screen. You see from inside your tank, and it spins by itself.</p>
     <p><b>Hold</b> big button: drive and stop turning.<br><b>Tap</b> big button: shoot.<br><b>Jump</b> button: hop over walls and shots.</p>
     <div class="pick" id="pick"><button data-n="2" class="sel">2P</button><button data-n="3">3P</button><button data-n="4">4P</button></div>
     <button class="go" id="go">Play</button>
@@ -66,24 +70,22 @@ if(!window.THREE){document.getElementById('err').hidden=false;throw new Error('n
 const COLORS=[{n:'Red',c:'#e5392f',d:'#8c1d17'},{n:'Blue',c:'#2f7de5',d:'#173f8c'},{n:'Green',c:'#2fa84f',d:'#17652c'},{n:'Yellow',c:'#f2c21b',d:'#9a7a0a'}];
 const KEYS=[['q','w'],['p','o'],['z','x'],['m','n']];
 const CORNER=['bl','tr','tl','br'];
-const WIN=5,TURN=3.1,SPEED=150,BSPEED=430,R=20,AMMO=5,RELOAD=.9,JUMP_T=.75,JUMP_CD=3,JUMP_H=70;
+const WIN=5,TURN=2.3,SPEED=150,BSPEED=430,R=20,AMMO=5,RELOAD=.9,JUMP_T=.75,JUMP_CD=3,JUMP_H=70;
 // world is 1000 x 700; 3D: X = x, Z = y, Y = up
 const W=1000,H=700,WALL_H=46,CRATE=34;
 const STEEL=[[470,140,60,150],[470,410,60,150],[240,325,160,50],[600,325,160,50]];
 const CRATES=[[300,180],[300,214],[300,248],[334,248],[666,452],[666,418],[666,384],[632,384],[230,500],[264,500],[298,500],[332,530],[700,170],[734,170],[668,140],[620,130],[140,330],[860,336],[400,600],[580,70]];
 const BUSH=[[480,60],[380,280],[620,260],[180,420],[820,280],[520,640],[700,560],[300,640],[860,600],[130,90]];
-// spawn per screen corner; portrait camera looks along -X so corners map differently
-const SPAWN_L={bl:[220,520],tr:[780,180],tl:[220,180],br:[780,520]};
-const SPAWN_P={bl:[780,520],tr:[220,180],tl:[220,520],br:[780,180]};
+const SPAWN=[[110,610],[890,90],[110,200],[890,500]];
 
-let port=null,n=2,players=[],bullets=[],parts=[],crates=[],steel=[],state='menu',timer=0,shake=0,last=0,ac=null,endWho=null;
+let port=null,views=[],n=2,players=[],bullets=[],parts=[],crates=[],steel=[],state='menu',timer=0,shake=0,last=0,ac=null,endWho=null;
 
 // ---------- three setup
 const cv=document.getElementById('c');
 const ren=new THREE.WebGLRenderer({canvas:cv,antialias:true});
 ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
-const scene=new THREE.Scene();scene.background=new THREE.Color('#c9a873');
-const cam=new THREE.PerspectiveCamera(36,1,10,5000);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#9fd0ee');const fog=new THREE.Fog('#d8e4e0',700,2600);scene.fog=fog;
+const cam=new THREE.PerspectiveCamera(40,1,10,6000); // overhead camera for menu and empty quarter
 scene.add(new THREE.HemisphereLight('#fff6e0','#a07a45',.5));
 const sun=new THREE.DirectionalLight('#fff1d6',.6);sun.position.set(W/2-260,700,H/2+320);sun.target.position.set(W/2,0,H/2);
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-650,right:650,top:650,bottom:-650,near:10,far:2000});sun.shadow.bias=-.0008;
@@ -99,6 +101,10 @@ const sandTex=canvasTex(1000,700,(g,w,h)=>{g.fillStyle='#ecd6a6';g.fillRect(0,0,
 const ground=mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshLambertMaterial({map:sandTex}),false,true);
 ground.rotation.x=-Math.PI/2;ground.position.set(W/2,0,H/2);scene.add(ground);
 const outer=mesh(new THREE.PlaneGeometry(4000,4000),lam('#c4a26a'),false,true);outer.rotation.x=-Math.PI/2;outer.position.set(W/2,-.5,H/2);scene.add(outer);
+// dunes around the arena so the first-person horizon is not empty
+{let s=11;const r=()=>(s=s*16807%2147483647)/2147483647;const dg=new THREE.SphereGeometry(1,16,8,0,6.29,0,1.5708);
+ for(let i=0;i<26;i++){const a=i/26*6.283+r()*.2,d=1050+r()*700,d2=mesh(dg,mat(i%2?'#d8b77c':'#cfa96b'),false,true);
+  d2.position.set(W/2+Math.cos(a)*d,-4,H/2+Math.sin(a)*d*.85);d2.scale.set(220+r()*260,50+r()*110,180+r()*200);d2.rotation.y=r()*3;scene.add(d2)}}
 // arena rim
 for(const [x,z,w,d] of [[W/2,-8,W+32,16],[W/2,H+8,W+32,16],[-8,H/2,16,H],[W+8,H/2,16,H]]){const b=mesh(new THREE.BoxGeometry(w,18,d),mat('#9b7444'));b.position.set(x,9,z);scene.add(b)}
 // steel barriers
@@ -144,67 +150,76 @@ function makeTank(col){
   scene.add(g,sh);return{g,hull,sh};
 }
 
-// ---------- camera fit
+// ---------- overhead camera (menu background, and the empty quarter in 3P)
 const corners=[[0,0,0],[W,0,0],[0,0,H],[W,0,H],[0,WALL_H,0],[W,WALL_H,0],[0,WALL_H,H],[W,WALL_H,H]].map(a=>new THREE.Vector3(...a));
-let camBase=new THREE.Vector3();
-function fitCam(){
-  const vw=innerWidth,vh=innerHeight,el=58*Math.PI/180;
-  const dir=port?new THREE.Vector3(Math.cos(el),Math.sin(el),0):new THREE.Vector3(0,Math.sin(el),Math.cos(el));
+let overKey='';
+function fitOver(r){
+  const key=[r.x,r.y,r.w,r.h].join();if(key===overKey)return;overKey=key;
+  const tall=r.h>r.w,el=58*Math.PI/180;
+  const dir=tall?new THREE.Vector3(Math.cos(el),Math.sin(el),0):new THREE.Vector3(0,Math.sin(el),Math.cos(el));
   const tgt=new THREE.Vector3(W/2,0,H/2);
-  const mx=port?.03:Math.min(.4,170/vw),my=port?Math.min(.4,150/vh):.03;
-  cam.aspect=vw/vh;cam.clearViewOffset();cam.updateProjectionMatrix();
+  cam.aspect=r.w/r.h;cam.clearViewOffset();cam.updateProjectionMatrix();
   const box=d=>{cam.position.copy(tgt).addScaledVector(dir,d);cam.lookAt(tgt);cam.updateMatrixWorld();
     let a=[9,-9,9,-9];for(const c of corners){const p=c.clone().project(cam);a=[Math.min(a[0],p.x),Math.max(a[1],p.x),Math.min(a[2],p.y),Math.max(a[3],p.y)]}return a};
-  let lo=200,hi=8000;
-  for(let i=0;i<40;i++){const d=(lo+hi)/2,b=box(d);const s=Math.max((b[1]-b[0])/(2*(1-mx)),(b[3]-b[2])/(2*(1-my)));if(s>1)lo=d;else hi=d}
-  const b=box(hi);camBase.copy(cam.position);
-  cam.setViewOffset(vw,vh,(b[0]+b[1])/2*vw/2,-(b[2]+b[3])/2*vh/2,vw,vh);
-}
-function resize(){
-  ren.setPixelRatio(Math.min(2,devicePixelRatio||1));ren.setSize(innerWidth,innerHeight,false);
-  port=innerHeight>innerWidth;fitCam();sizeMini();placePads();
+  let lo=200,hi=9000;
+  for(let i=0;i<40;i++){const d=(lo+hi)/2,b=box(d);if(Math.max((b[1]-b[0])/1.9,(b[3]-b[2])/1.9)>1)lo=d;else hi=d}
+  const b=box(hi);cam.setViewOffset(r.w,r.h,(b[0]+b[1])/2*r.w/2,-(b[2]+b[3])/2*r.h/2,r.w,r.h);
 }
 
-// ---------- minimap (top-down, turned to match the screen)
-const mini=document.getElementById('mini'),mctx=mini.getContext('2d');let ms=0,mw=0,mh=0;
-function sizeMini(){const long=Math.min(150,Math.max(110,Math.min(innerWidth,innerHeight)*.32));ms=long/W;
-  mw=port?H*ms:W*ms;mh=port?W*ms:H*ms;const d=Math.min(2,devicePixelRatio||1);
-  mini.width=mw*d;mini.height=mh*d;mini.style.width=mw+'px';mini.style.height=mh+'px';mctx.setTransform(d,0,0,d,0,0)}
-// landscape: screen right=+x, down=+y. portrait: screen right=-y, down=+x
-const mp=(x,y)=>port?[(H-y)*ms,x*ms]:[x*ms,y*ms];
-function mrect(r){const a=mp(r.x,r.y),b=mp(r.x+r.w,r.y+r.h);mctx.fillRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]))}
-function drawMini(){
-  const g=mctx;g.fillStyle='#ecd6a6';g.fillRect(0,0,mw,mh);
-  g.fillStyle='#e0b21a';steel.forEach(mrect);g.fillStyle='#a8743d';crates.forEach(c=>c.a&&mrect(c));
-  g.fillStyle='#3aae50';for(const [x,y] of BUSH){const[a,b]=mp(x,y);g.beginPath();g.arc(a,b,2.5,0,7);g.fill()}
-  for(const b of bullets){const[x,y]=mp(b.x,b.y);g.fillStyle=b.o.col.c;g.beginPath();g.arc(x,y,2,0,7);g.fill()}
-  for(const p of players){if(!p.alive)continue;const[x,y]=mp(p.x,p.y),[x2,y2]=mp(p.x+Math.cos(p.a)*30,p.y+Math.sin(p.a)*30);
-    const r=p.jt>0?7:5;g.strokeStyle=p.col.d;g.lineWidth=2.5;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke();
-    g.fillStyle=p.col.c;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}
+// ---------- minimap: whole arena, north up, same for everyone
+let ms=0,mw=0,mh=0;
+const mp=(x,y)=>[x*ms,y*ms];
+function mrect(g,r){g.fillRect(r.x*ms,r.y*ms,r.w*ms,r.h*ms)}
+function drawMini(p){
+  const g=p.mctx;g.fillStyle='#ecd6a6';g.fillRect(0,0,mw,mh);
+  g.fillStyle='#e0b21a';steel.forEach(r=>mrect(g,r));g.fillStyle='#a8743d';crates.forEach(c=>c.a&&mrect(g,c));
+  g.fillStyle='#3aae50';for(const [x,y] of BUSH){g.beginPath();g.arc(x*ms,y*ms,2,0,7);g.fill()}
+  for(const b of bullets){g.fillStyle=b.o.col.c;g.beginPath();g.arc(b.x*ms,b.y*ms,2,0,7);g.fill()}
+  for(const q of players){if(!q.alive)continue;const me=q===p,x=q.x*ms,y=q.y*ms;
+    if(me){g.fillStyle='rgba(255,255,255,.45)';g.beginPath();g.moveTo(x,y);g.arc(x,y,40*ms*3,q.a-.55,q.a+.55);g.fill()} // view cone
+    g.strokeStyle=q.col.d;g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(q.a)*30*ms,y+Math.sin(q.a)*30*ms);g.stroke();
+    g.fillStyle=q.col.c;g.beginPath();g.arc(x,y,me?6:4.5,0,7);g.fill();g.strokeStyle=me?'#fff':'rgba(0,0,0,.4)';g.lineWidth=me?2:1;g.stroke()}
 }
 
-// ---------- pads
-function buildPads(){
-  const box=document.getElementById('pads');box.innerHTML='';
-  players.forEach(p=>{scene.remove(p.t.g,p.t.sh)});players=[];
+// ---------- split-screen views, one per player
+function buildViews(){
+  const box=document.getElementById('views');box.innerHTML='';
+  players.forEach(p=>scene.remove(p.t.g,p.t.sh));players=[];
   for(let i=0;i<n;i++){
-    const col=COLORS[i],cn=CORNER[i];
-    const el=document.createElement('div');el.className='pad'+(cn[0]==='t'?' top':'');
-    el.innerHTML=`<button class="btn main" style="background:${col.c}">GO</button>
-      <button class="btn jump"><svg viewBox="0 0 68 68"><circle cx="34" cy="34" r="31" fill="none" stroke="${col.c}" stroke-width="5" stroke-dasharray="195" stroke-dashoffset="0"/></svg>JUMP</button>
-      <div class="info"><div class="score">0</div><div class="ammo">${'<i class=f></i>'.repeat(AMMO)}</div></div>`;
-    if(cn==='br'||cn==='tl')el.style.flexDirection='row-reverse';
+    const col=COLORS[i],el=document.createElement('div');el.className='view';
+    el.innerHTML=`<div class="cross"></div><canvas class="mini"></canvas><div class="tag" style="color:${col.c}">${col.n}</div><div class="vmsg"></div>
+      <div class="pad"><button class="btn main" style="background:${col.c}">GO</button>
+      <button class="btn jump"><svg viewBox="0 0 66 66"><circle cx="33" cy="33" r="30" fill="none" stroke="${col.c}" stroke-width="5" stroke-dasharray="189" stroke-dashoffset="0"/></svg>JUMP</button>
+      <div class="info"><div class="score">0</div><div class="ammo">${'<i class=f></i>'.repeat(AMMO)}</div></div></div>`;
     box.appendChild(el);
-    const p={i,cn,col,score:0,el,main:el.querySelector('.main'),jb:el.querySelector('.jump'),ring:el.querySelector('circle'),sc:el.querySelector('.score'),pips:[...el.querySelectorAll('.ammo i')],t:makeTank(col)};
+    const mini=el.querySelector('.mini');
+    const p={i,col,score:0,el,mini,mctx:mini.getContext('2d'),vmsg:el.querySelector('.vmsg'),msgNow:null,main:el.querySelector('.main'),jb:el.querySelector('.jump'),
+      ring:el.querySelector('circle'),sc:el.querySelector('.score'),pips:[...el.querySelectorAll('.ammo i')],t:makeTank(col),cam:new THREE.PerspectiveCamera(70,1,2,6000)};
     bindBtn(p.main,()=>press(p),()=>release(p));bindBtn(p.jb,()=>jump(p),()=>{});
     players.push(p);
   }
-  placePads();
+  layout();
 }
-function placePads(){for(const p of players){const s=p.el.style,cn=p.cn,vb=cn[0]==='t'?'top':'bottom',side=cn[1]==='l'?'left':'right';
-  s.top=s.bottom=s.left=s.right='';
-  const extra=cn==='tr'?mh+26:0; // tr pad sits under the minimap
-  s[vb]=`calc(${16+extra}px + env(safe-area-inset-${vb},0px))`;s[side]=`calc(16px + env(safe-area-inset-${side},0px))`}}
+let emptyRect=null;
+function layout(){
+  const vw=innerWidth,vh=innerHeight;port=vh>vw;
+  const hw=vw/2,hh=vh/2;let rects;
+  if(n===2)rects=port?[{x:0,y:hh,w:vw,h:hh,rot:false},{x:0,y:0,w:vw,h:hh,rot:true}]:[{x:0,y:0,w:hw,h:vh,rot:false},{x:hw,y:0,w:hw,h:vh,rot:false}];
+  else rects=[{x:0,y:hh,w:hw,h:hh,rot:false},{x:hw,y:0,w:hw,h:hh,rot:true},{x:0,y:0,w:hw,h:hh,rot:true},{x:hw,y:hh,w:hw,h:hh,rot:false}];
+  emptyRect=n===3?rects[3]:null;
+  const long=Math.max(80,Math.min(130,Math.min(vw/(n>2?2:port?1:2),vh/(n>2||port?2:1))*.32));ms=long/W;mw=W*ms;mh=H*ms;
+  const d=Math.min(2,devicePixelRatio||1);
+  players.forEach((p,i)=>{const r=rects[i];p.r=r;const s=p.el.style;s.left=r.x+'px';s.top=r.y+'px';s.width=r.w+'px';s.height=r.h+'px';
+    p.el.classList.toggle('rot',r.rot);
+    // buttons go on the player's own left, except a half that touches only the right screen edge
+    const full=r.w>=vw-1,screenSide=full||r.x===0?'left':'right',frame=full?'left':(r.rot?(screenSide==='left'?'right':'left'):screenSide);
+    p.el.classList.toggle('pr',frame==='right');
+    p.mini.width=mw*d;p.mini.height=mh*d;p.mini.style.width=mw+'px';p.mini.style.height=mh+'px';p.mctx.setTransform(d,0,0,d,0,0);
+    p.cam.aspect=r.w/r.h;p.cam.updateProjectionMatrix()});
+  overKey='';
+}
+function resize(){ren.setPixelRatio(Math.min(2,devicePixelRatio||1));ren.setSize(innerWidth,innerHeight,false);layout()}
+
 function bindBtn(b,down,up){
   b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('on');down()});
   const u=()=>{b.classList.remove('on');up()};
@@ -215,9 +230,8 @@ function release(p){if(p.held){p.held=false;p.dir*=-1}}
 function jump(p){if(state!=='play'||!p.alive||p.jt>0||p.jcd>0)return;p.jt=JUMP_T;p.jcd=JUMP_CD;beep(220,.15,'triangle',600)}
 function fire(p){
   if(p.ammo<1){beep(90,.05,'square');return}
-  p.ammo--;const m=mesh(bulletGeo,new THREE.MeshLambertMaterial({color:p.col.c,emissive:p.col.c,emissiveIntensity:.5}),true,false);scene.add(m);
-  const y0=25+jumpH(p);
-  bullets.push({x:p.x+Math.cos(p.a)*(R+12),y:p.y+Math.sin(p.a)*(R+12),vx:Math.cos(p.a)*BSPEED,vy:Math.sin(p.a)*BSPEED,o:p,t:0,b:0,h:y0,m});
+  p.ammo--;const m=mesh(bulletGeo,new THREE.MeshLambertMaterial({color:p.col.c,emissive:p.col.c,emissiveIntensity:.6}),true,false);scene.add(m);
+  bullets.push({x:p.x+Math.cos(p.a)*(R+12),y:p.y+Math.sin(p.a)*(R+12),vx:Math.cos(p.a)*BSPEED,vy:Math.sin(p.a)*BSPEED,o:p,t:0,b:0,h:25+jumpH(p),m});
   p.recoil=1;beep(520,.07,'square',180);
 }
 addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();players.forEach((p,i)=>{if(k===KEYS[i][0]){p.main.classList.add('on');press(p)}if(k===KEYS[i][1])jump(p)})});
@@ -254,14 +268,14 @@ function update(dt){
     if(p.ammo<AMMO){p.rl+=dt;if(p.rl>=RELOAD){p.rl=0;p.ammo++}}else p.rl=0;
     if(!p.alive||state!=='play')continue;
     const air=p.jt>0;
-    if(air){p.jt=Math.max(0,p.jt-dt);if(p.jt===0){shake=Math.max(shake,4);spawnParts(p.x,p.y,2,['#d9bf8a','#c9a46a'],8,120,60,5)}}
+    if(air){p.jt=Math.max(0,p.jt-dt);if(p.jt===0){p.land=1;spawnParts(p.x,p.y,2,['#d9bf8a','#c9a46a'],8,120,60,5)}}
     if(p.held){const s=SPEED*(air?1.25:1)*dt;p.x+=Math.cos(p.a)*s;p.y+=Math.sin(p.a)*s}else p.a+=TURN*p.dir*dt;
     p.x=Math.max(R,Math.min(W-R,p.x));p.y=Math.max(R,Math.min(H-R,p.y));
     if(p.jt===0){for(const s of solids())pushOut(p,s);
       for(const q of players)if(q!==p&&q.alive&&q.jt===0){const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy)||1;if(d<R*2){const m=(R*2-d)/2;p.x+=dx/d*m;p.y+=dy/d*m;q.x-=dx/d*m;q.y-=dy/d*m}}}
   }
   for(const b of bullets){
-    b.t+=dt;b.h+=(14-b.h)*Math.min(1,dt*4); // shots fired in the air drop to ground height
+    b.t+=dt;b.h+=(14-b.h)*Math.min(1,dt*4);
     const nx=b.x+b.vx*dt,ny=b.y+b.vy*dt;
     if(nx<4||nx>W-4){b.vx*=-1;b.b++;spark(b.x,b.y,b.h)}else if(ny<4||ny>H-4){b.vy*=-1;b.b++;spark(b.x,b.y,b.h)}
     else{let hit=false;
@@ -269,15 +283,15 @@ function update(dt){
       if(!hit)for(const r of steel)if(inRect(nx,ny,r,4)){if(!inRect(b.x,ny,r,4))b.vy*=-1;else b.vx*=-1;b.b++;spark(b.x,b.y,b.h);hit=true;break}
       if(!hit){b.x=nx;b.y=ny}}
     if(b.b>1||b.t>3)b.dead=true;
-    for(const p of players)if(p.alive&&jumpH(p)<22&&!b.dead&&!(p===b.o&&b.t<.25)&&Math.hypot(p.x-b.x,p.y-b.y)<R+4){p.alive=false;b.dead=true;boom(p)}
+    for(const p of players)if(p.alive&&jumpH(p)<22&&!b.dead&&!(p===b.o&&b.t<.25)&&Math.hypot(p.x-b.x,p.y-b.y)<R+4){p.alive=false;p.hit=1;b.dead=true;boom(p)}
   }
   bullets=bullets.filter(b=>{if(b.dead)scene.remove(b.m);return!b.dead});
   for(const q of parts){q.t+=dt;q.vy-=900*dt;const m=q.m;m.position.x+=q.vx*dt;m.position.z+=q.vz*dt;m.position.y=Math.max(1,m.position.y+q.vy*dt);
-    if(m.position.y<=1){q.vy*=-.3;q.vx*=.8;q.vz*=.8}m.rotation.x+=q.rx*dt;m.rotation.y+=q.ry*dt;const k=Math.max(.01,1-q.t/q.l);m.scale.multiplyScalar(k>.3?1:.9)}
+    if(m.position.y<=1){q.vy*=-.3;q.vx*=.8;q.vz*=.8}m.rotation.x+=q.rx*dt;m.rotation.y+=q.ry*dt;if(q.t/q.l>.7)m.scale.multiplyScalar(.9)}
   parts=parts.filter(q=>{if(q.t>=q.l)scene.remove(q.m);return q.t<q.l});
   shake=Math.max(0,shake-dt*30);
   if(state==='count'){timer-=dt;if(timer>0)showMsg(Math.ceil(timer));else{state='play';timer=.6;showMsg('GO!')}}
-  else if(state==='play'){timer-=dt;if(timer<0)hideMsg();const alive=players.filter(p=>p.alive);if(alive.length<=1){state='end';timer=1.6;endWho=alive[0]||null}}
+  else if(state==='play'){timer-=dt;if(timer<0)showMsg('');const alive=players.filter(p=>p.alive);if(alive.length<=1){state='end';timer=1.6;endWho=alive[0]||null}}
   else if(state==='end'){timer-=dt;if(timer<=0)finishRound()}
 }
 function finishRound(){
@@ -291,33 +305,62 @@ function resetMap(){
   for(const c of crates){c.a=true;c.m.visible=true}
   scorches.forEach(s=>scene.remove(s));scorches=[];
   bullets.forEach(b=>scene.remove(b.m));bullets=[];parts.forEach(q=>scene.remove(q.m));parts=[];
-  players.forEach((p,i)=>{const[x,y]=(port?SPAWN_P:SPAWN_L)[p.cn];
-    Object.assign(p,{x,y,a:Math.atan2(H/2-y,W/2-x)+.5,alive:true,ammo:AMMO,rl:0,jt:0,jcd:0,held:false,dir:i%2?-1:1,recoil:0})});
+  players.forEach((p,i)=>{const[x,y]=SPAWN[i];
+    Object.assign(p,{x,y,a:Math.atan2(H/2-y,W/2-x)+.35,alive:true,ammo:AMMO,rl:0,jt:0,jcd:0,held:false,dir:i%2?-1:1,recoil:0,land:0,hit:0,spec:null})});
 }
 function newRound(){resetMap();state='count';timer=3}
-const msg=document.getElementById('msg'),msgt=document.getElementById('msgt');
-function showMsg(t,c){msg.hidden=false;msgt.innerHTML=t;msgt.style.color=c||'#fff'}
-function hideMsg(){msg.hidden=true}
-addEventListener('pointerdown',e=>{if(state==='over'&&!e.target.closest('.btn')){players.forEach(p=>{p.score=0;p.sc.textContent=0});hideMsg();newRound()}});
+let gMsg='',gCol='#fff';
+function showMsg(t,c){gMsg=String(t);gCol=c||'#fff'}
+addEventListener('pointerdown',e=>{if(state==='over'&&!e.target.closest('.btn')){players.forEach(p=>{p.score=0;p.sc.textContent=0});showMsg('');newRound()}});
 
-function render(){
-  for(const p of players){const t=p.t;t.g.visible=p.alive;t.sh.visible=p.alive&&p.jt>0;
-    const h=jumpH(p);t.g.position.set(p.x,h,p.y);t.g.rotation.y=-p.a;
-    t.hull.rotation.z=p.jt>0?.25*Math.cos((1-p.jt/JUMP_T)*Math.PI):0; // nose up then down
-    t.hull.position.x=-p.recoil*4;
-    t.sh.position.set(p.x,.6,p.y);t.sh.scale.setScalar(1-h/JUMP_H*.4);
-    p.pips.forEach((e,k)=>e.classList.toggle('f',k<p.ammo));p.ring.style.strokeDashoffset=195*(p.jcd/JUMP_CD);p.jb.style.opacity=p.jcd>0?.6:1}
-  for(const b of bullets)b.m.position.set(b.x,b.h,b.y);
-  cam.position.copy(camBase);if(shake){cam.position.x+=(Math.random()-.5)*shake;cam.position.z+=(Math.random()-.5)*shake}
-  ren.render(scene,cam);drawMini();
+// ---------- render: one viewport per player
+const look=new THREE.Vector3(),tmp=new THREE.Vector3();
+function aimCam(p,dt){
+  const c=p.cam;
+  if(p.alive){
+    const h=jumpH(p),ca=Math.cos(p.a),sa=Math.sin(p.a);
+    p.land=Math.max(0,(p.land||0)-dt*5);
+    const bob=p.held?Math.sin(performance.now()/60)*.8:0,kick=p.recoil*4;
+    c.position.set(p.x+ca*(14-kick),36+h-p.land*6+bob,p.y+sa*(14-kick));
+    const pitch=p.jt>0?-30*Math.cos((1-p.jt/JUMP_T)*Math.PI):0; // look up on the way up, down on the way down
+    look.set(c.position.x+ca*100,c.position.y-10+pitch-kick,c.position.z+sa*100);
+  }else{ // destroyed: drift up and watch the fight
+    if(!p.spec)p.spec={x:p.x,y:p.y};
+    tmp.set(p.spec.x+(W/2-p.spec.x)*.2,420,p.spec.y+(H/2-p.spec.y)*.2-0);
+    c.position.lerp(tmp,Math.min(1,dt*1.5));look.set(W/2,0,H/2);
+  }
+  if(shake&&p.alive){c.position.x+=(Math.random()-.5)*shake*.4;c.position.y+=(Math.random()-.5)*shake*.4}
+  c.up.set(0,1,0);c.lookAt(look);if(p.r.rot)c.rotateZ(Math.PI);
 }
-function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(state!=='menu')update(dt);render();requestAnimationFrame(loop)}
+let lastR=0;
+function render(t){
+  const dt=Math.min(.05,(t-lastR)/1000||0);lastR=t;
+  for(const p of players){const g=p.t;g.g.visible=p.alive;g.sh.visible=p.alive&&p.jt>0;
+    const h=jumpH(p);g.g.position.set(p.x,h,p.y);g.g.rotation.y=-p.a;
+    g.hull.rotation.z=p.jt>0?.25*Math.cos((1-p.jt/JUMP_T)*Math.PI):0;g.hull.position.x=-p.recoil*4;
+    g.sh.position.set(p.x,.6,p.y);g.sh.scale.setScalar(1-h/JUMP_H*.4)}
+  for(const b of bullets)b.m.position.set(b.x,b.h,b.y);
+  ren.shadowMap.needsUpdate=true;
+  const vw=innerWidth,vh=innerHeight;
+  const draw=(r,c)=>{ren.setViewport(r.x,vh-r.y-r.h,r.w,r.h);ren.setScissor(r.x,vh-r.y-r.h,r.w,r.h);scene.fog=c===cam?null:fog;ren.render(scene,c)};
+  if(state==='menu'){const r={x:0,y:0,w:vw,h:vh};fitOver(r);draw(r,cam);return}
+  for(const p of players){aimCam(p,dt);draw(p.r,p.cam);
+    p.pips.forEach((e,k)=>e.classList.toggle('f',k<p.ammo));p.ring.style.strokeDashoffset=189*(p.jcd/JUMP_CD);p.jb.style.opacity=p.jcd>0?.6:1;
+    p.el.classList.toggle('dead',!p.alive);
+    const m=gMsg||(!p.alive&&state==='play'?'Destroyed<small>watch the others</small>':''),key=m+gCol;
+    if(key!==p.msgNow){p.msgNow=key;p.vmsg.innerHTML=m;p.vmsg.style.color=gMsg?gCol:'#fff'}
+    drawMini(p)}
+  if(emptyRect){fitOver(emptyRect);draw(emptyRect,cam)}
+}
+function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(state!=='menu')update(dt);render(t);requestAnimationFrame(loop)}
 
+ren.setScissorTest(true);ren.shadowMap.autoUpdate=false;
+const viewsEl=document.getElementById('views');viewsEl.hidden=true;
 document.getElementById('pick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;n=+b.dataset.n;
-  document.querySelectorAll('#pick button').forEach(x=>x.classList.toggle('sel',x===b));buildPads();resetMap()});
-document.getElementById('go').addEventListener('click',()=>{beep(440,.1);document.getElementById('menu').hidden=true;newRound()});
+  document.querySelectorAll('#pick button').forEach(x=>x.classList.toggle('sel',x===b));buildViews();resetMap()});
+document.getElementById('go').addEventListener('click',()=>{beep(440,.1);document.getElementById('menu').hidden=true;viewsEl.hidden=false;overKey='';newRound()});
 addEventListener('resize',resize);
-port=innerHeight>innerWidth;sizeMini();buildPads();resize();resetMap();
+buildViews();resize();resetMap();
 requestAnimationFrame(loop);
 }
 </script>

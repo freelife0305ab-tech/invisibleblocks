@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0d12">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Monoposto GP</title>
+<title>Dunav GP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,900&display=swap" rel="stylesheet">
 <style>
@@ -100,6 +100,15 @@ tr.me td{background:rgba(225,6,0,.22)}
 .dot{display:inline-block;width:8px;height:14px;border-radius:2px;margin-right:6px;vertical-align:-2px}
 #pause .wrap,#res .wrap{max-width:640px}
 .small{font-size:13px;color:var(--mut)}
+body.ctlm canvas#c,body.ctlm #tower,body.ctlm #map{display:none}
+body.ctlm{background:radial-gradient(circle at 50% 30%,#1b2030,#07080c)}
+body.ctlm #dash{bottom:auto;top:56px;width:min(420px,52vw)}
+body.tvm #ctl,body.tvm #menu,body.tvm #pause,body.tvm #res .go{display:none!important}
+#tvwait{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:linear-gradient(180deg,rgba(8,9,13,.35),rgba(8,9,13,.85));padding:24px}
+#tvwait h1{font-size:clamp(40px,7vw,90px)}#tvwait p{font-size:clamp(18px,2.4vw,30px);color:#c9cfdb;margin:10px 0 0}
+#tvpause{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--pan);padding:16px 30px;border-radius:12px;font-size:34px;font-weight:900;font-style:italic}
+.cast{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.cast p{margin:0;flex:1 1 260px;color:#c9cfdb;font-size:15px}.cast .go{width:auto;margin:0;padding:0 22px}
 #err{position:fixed;inset:auto 12px 12px 12px;background:#300;border:1px solid #f55;border-radius:8px;padding:10px;font-size:14px;z-index:9}
 @media(max-width:600px){table{font-size:13px}td:nth-child(3),th:nth-child(3){display:none}}
 </style>
@@ -144,7 +153,7 @@ tr.me td{background:rgba(225,6,0,.22)}
 
 <div id="menu" class="scr">
   <div class="wrap">
-    <h1>Monoposto <em>GP</em></h1>
+    <h1>Dunav <em>GP</em></h1>
     <p class="lead">Velika nagrada na Autodromu Dunav: 22 vozača, 11 timova. Telefon je volan: naginji ga levo-desno, levim palcem kočiš, desnim daješ gas.</p>
     <div class="grid">
       <div class="card">
@@ -167,6 +176,7 @@ tr.me td{background:rgba(225,6,0,.22)}
         <div class="row"><label>Zvuk</label><div class="seg" data-k="sound"><button data-v="true">Uključen</button><button data-v="false">Isključen</button></div></div>
       </div>
     </div>
+    <div class="card cast" style="margin-top:14px"><p id="castSt">Telefon kao kontroler: igra se prikazuje na TV-u preko Chromecast-a, a telefon pokazuje samo pedale, dugmad i brzinu.</p><button class="go alt" id="castB">Poveži TV (Chromecast)</button></div>
     <button class="go" id="startB" disabled>UČITAVANJE…</button>
     <div class="card help" style="margin-top:14px">
       <h2>Kako da igraš na TV-u</h2>
@@ -210,6 +220,8 @@ tr.me td{background:rgba(225,6,0,.22)}
     <button class="go alt" id="menuB">Glavni meni</button>
   </div>
 </div>
+<div id="tvwait" class="hid"><div><h1>Dunav <em style="color:var(--red)">GP</em></h1><p id="tvwaitT">Povezano sa telefonom. Na telefonu izaberi tim i pritisni START TRKE.</p></div></div>
+<div id="tvpause" class="hid">PAUZA – nastavi na telefonu</div>
 <div id="err" class="hid"></div>
 <script>
 window.addEventListener('error',e=>{const el=document.getElementById('err');el.textContent='Greška: '+(e.message||e)+' – osveži stranu.';el.classList.remove('hid')});
@@ -239,10 +251,12 @@ const TEAMS=[
 ];
 
 /* ================= settings ================= */
-const S={laps:5,diff:1,grip:100,tyre:1,ctrl:'tilt',inv:false,sens:28,team:10,seat:0,start:12,tc:true,abs:true,sound:true,cam:0,gfx:1};
-try{Object.assign(S,JSON.parse(localStorage.getItem('monopostoGP')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('monopostoGP',JSON.stringify(S))}catch(e){}};
+const S={laps:5,diff:1,grip:100,tyre:1,ctrl:'tilt',inv:false,sens:28,team:10,seat:0,start:12,tc:true,abs:true,sound:true,cam:2,gfx:1};
+try{Object.assign(S,JSON.parse(localStorage.getItem('dunavGP')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('dunavGP',JSON.stringify(S))}catch(e){}};
 const AUTO=location.hash==='#demo';
+/* solo: phone renders and drives (screen mirroring); tv: the TV/Chromecast renders the race; ctl: the phone is only the controller */
+let MODE=(location.hash==='#tv'||(navigator.presentation&&navigator.presentation.receiver))?'tv':'solo';
 
 /* ================= vehicle physics constants (2022–25 era F1) =================
    mass 798 kg + fuel, wheelbase 3.6 m, CoG 0.28 m high, 46% front weight,
@@ -252,8 +266,9 @@ const CLA=4.4,CDA=1.25,RHO=1.225,MU0=1.75,PICE=575000,ETA=0.92,PERS=120000,EMAX=
 const KD=0.5*RHO*CLA/MCAR,KDR=0.5*RHO*CDA/MCAR,MUAI=1.67,PAI=PICE*ETA+50000;
 const GEARS=[17.4,14.48,12.05,10.02,8.34,6.94,5.77,4.81];
 const WL=[{lx:-TF/2,lz:CA},{lx:TF/2,lz:CA},{lx:-TR/2,lz:-CB},{lx:TR/2,lz:-CB}];
-const TYRES=[{mu:1.035,opt:94,heat:1.3,wid:1.0,col:'#e4262b'},{mu:1.0,opt:102,heat:1.0,wid:1.1,col:'#f5d000'},{mu:.965,opt:110,heat:.78,wid:1.2,col:'#f2f2f2'}];
+const TYRES=[{mu:1.035,opt:94,heat:1.3,wid:1.0,wr:1.8,col:'#e4262b'},{mu:1.0,opt:102,heat:1.0,wid:1.1,wr:1,col:'#f5d000'},{mu:.965,opt:110,heat:.78,wid:1.2,wr:.6,col:'#f2f2f2'}];
 /* Pacejka 'magic formula' lateral curve; wider rear tyre = stiffer (B 17 vs 13), peaks ~6.6° rear / 8.7° front */
+let WEARK=4.5e-8;
 const pac=(a,B)=>{const b=B*a;return Math.sin(1.45*Math.atan(b-0.1*(b-Math.atan(b))))};
 const HW=7,RUN=13,KW=1.3;
 
@@ -478,7 +493,6 @@ function carGeo(t,seat){const B=new Bld(),main=new THREE.Color(t.c),acc=new THRE
  B.add(new THREE.BoxGeometry(1.0,.02,.3),cf,M4(0,.82,-2.42,.2));
  for(const sx of[-1,1])B.add(new THREE.BoxGeometry(.016,.6,.52),(x,y,z)=>y>.85?acc:main,M4(sx*.51,.69,-2.42));
  B.add(new THREE.BoxGeometry(.9,.015,.16),cf,M4(0,.42,-2.5,.15));B.add(new THREE.BoxGeometry(.04,.35,.06),cf,M4(0,.62,-2.34,-.25));
- B.add(new THREE.TorusGeometry(.27,.024,6,20,Math.PI),cf,M4(0,.79,.1,Math.PI/2,0,0,1,1.45,1));rod(B,[0,.79,.49],[0,.56,.78],.025,cf);
  B.add(new THREE.SphereGeometry(.13,16,12),acc,M4(0,.71,.16));B.add(new THREE.SphereGeometry(.133,16,6,Math.PI/2-.9,1.8,1.25,.45),vis,M4(0,.71,.16));
  for(const sx of[-1,1]){B.add(new THREE.BoxGeometry(.14,.07,.04),main,M4(sx*.46,.63,.9));rod(B,[sx*.3,.58,.85],[sx*.42,.62,.9],.012,cf)}
  B.add(new THREE.BoxGeometry(.18,.05,.06),seat?new THREE.Color('#ffd000'):dk,M4(0,.98,-.08));
@@ -520,7 +534,7 @@ function particles(dt){for(let i=0;i<SPK;i++){if(spLife[i]<=0)continue;spLife[i]
 
 /* ================= race state ================= */
 let FORCE=null,AMU=1.42,state='menu',raceT=0,cdT=0,lightsOut=0,litN=0,VP=null,VPA=null,cars=[],P=null,finishShown=0,msgT=0,camMode=S.cam,towerT=0;
-function msg(t,d){$('msg').textContent=t;$('msg').style.opacity=1;msgT=d||2}
+function msg(t,d){if(MODE==='tv')NET.send({t:'msg',x:t,d:d||2});$('msg').textContent=t;$('msg').style.opacity=1;msgT=d||2}
 const SURF=[{mu:1,drag:0,k:0},{mu:.9,drag:.01,k:1},{mu:.42,drag:.36,k:2},{mu:.5,drag:.11,k:3}];
 function setupRace(){
  const diff=[0.8,0.9,0.975][S.diff];VP=buildProfile(MUAI*diff,PAI);VPA=buildProfile(AMU,PICE*ETA);
@@ -531,7 +545,7 @@ function setupRace(){
  cars.forEach((c,j)=>{Object.assign(c,{grid:j+1,dist:-(12+j*8),d:j%2?2.6:-2.6,v:0,acc:0,lapN:-1,lapStart:0,best:0,last:0,fin:false,finT:0,cp:[],drsElig:false,drsAvail:false,drsOpen:false,inZone:false,passT:0,passD:0,launch:0.18+rnd()*0.45,wob:rnd()*6,pos:j+1,prevS:null});
   c.s=((c.dist%L)+L)%L;const q=posAt(c.s,c.d);c.x=q[0];c.z=q[1];c.h=q[2];c.o=makeCarObj(c)});
  P=me;Object.assign(P,{vx:0,vy:0,r:0,axF:0,ayF:0,delta:0,gear:0,rpm:4000,energy:EMAX,boost:false,rev:false,revT:0,lastS:P.s,shake:0,thrI:0,brkI:0,slip:0,shiftT:0,deploy:0,
-  fuel:Math.min(110,S.laps*L/1000*0.38+1.5),T:[85,85,82,82],dmg:0,tow:0,ws:[SURF[0],SURF[0],SURF[0],SURF[0]],wsl:[0,0,0,0],fyp:[0,0,0,0],ti:idx(P.s),harv:0,Fz:[0,0,0,0]});
+  fuel:Math.min(110,S.laps*L/1000*0.38+1.5),T:[85,85,82,82],wear:[0,0,0,0],dmg:0,tow:0,ws:[SURF[0],SURF[0],SURF[0],SURF[0]],wsl:[0,0,0,0],fyp:[0,0,0,0],ti:idx(P.s),harv:0,Fz:[0,0,0,0]});
  raceT=0;cdT=0;litN=0;lightsOut=4.2+1+rnd()*1.3;finishShown=0;GLIGHTS.forEach(m=>m.emissiveIntensity=0);
  updCam(0,true)}
 
@@ -559,11 +573,11 @@ addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!a
  inp.tilt+=(Math.atan2(v,Math.max(f*up,3.5))-inp.tilt)*0.5});
 const calibrate=()=>{inp.tilt0=inp.tilt};
 let canVib=false;addEventListener('pointerdown',()=>{canVib=true},{once:true});
-const vib=ms=>{if(!canVib)return;try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+const vib=ms=>{if(MODE==='tv'){NET.send({t:'vib',ms});return}if(!canVib)return;try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 function toggleDRS(){if(!P)return;if(P.drsOpen)P.drsOpen=false;else if(P.drsAvail){P.drsOpen=true;vib(15)}else msg('DRS nije dostupan',1)}
 function toggleERS(){if(!P)return;P.boost=!P.boost;if(P.boost&&P.energy<EMAX*0.02){P.boost=false;msg('Baterija prazna',1)}vib(15)}
 const tapBtn=(el,f)=>el.addEventListener('pointerdown',e=>{e.preventDefault();f()});
-tapBtn($('drsB'),toggleDRS);tapBtn($('ersB'),toggleERS);tapBtn($('camB'),()=>nextCam());tapBtn($('pauseB'),()=>pause());
+tapBtn($('drsB'),()=>MODE==='ctl'?NET.send({t:'btn',b:'drs'}):toggleDRS());tapBtn($('ersB'),()=>MODE==='ctl'?NET.send({t:'btn',b:'ers'}):toggleERS());tapBtn($('camB'),()=>MODE==='ctl'?NET.send({t:'btn',b:'cam'}):nextCam());tapBtn($('pauseB'),()=>pause());
 function nextCam(){camMode=(camMode+1)%3;S.cam=camMode;save();updCam(0,true);msg(['TV kamera','T-cam','Kokpit'][camMode],1)}
 
 /* ================= audio: V6 turbo hybrid ================= */
@@ -591,6 +605,8 @@ function audio(){if(!AC)return;const on=S.sound&&(state==='race'||state==='count
 /* ================= player vehicle dynamics: 4-wheel model ================= */
 function surfAt(lat,i){const a=Math.abs(lat);if(a<=HW)return SURF[0];if(a<=HW+KW&&KB[i])return SURF[1];if(GR[i])return SURF[2];return SURF[3]}
 const TY=()=>TYRES[S.tyre];
+/* worn tyres lose grip slowly, then fall off a cliff past ~70% */
+const wearG=w=>1-0.07*w-0.6*Math.max(0,w-0.7)**2;
 const gripT=T=>{const ty=TY();return clamp(1-0.00011*((T-ty.opt)/ty.wid)**2,0.78,1)};
 function physStep(p,dt,thr,brk){
  const m=MCAR+p.fuel,Iz=1100*m/830,Wt=m*G,vx=p.vx,vy=p.vy,v=Math.hypot(vx,vy),q=0.5*RHO*v*v,drs=p.drsOpen?1:0,tow=p.tow;
@@ -618,7 +634,7 @@ function physStep(p,dt,thr,brk){
  let Fx=0,Fy=0,Mz=0,slipMax=0;const dl=p.delta;
  for(let w=0;w<4;w++){const W0=WL[w],sf=p.ws[w];let dw=0;if(w<2)dw=dl*((dl>0)===(w===1)?1.08:0.94);
   const vxw=vx-p.r*W0.lx,vyw=vy+p.r*W0.lz,c=Math.cos(dw),s=Math.sin(dw),vl=vxw*c+vyw*s,vt=-vxw*s+vyw*c;
-  const mu=gripU*sf.mu*gripT(p.T[w])*clamp(1-0.09*(Fz[w]/4000-1),0.82,1.1),cap=mu*Fz[w];
+  const mu=gripU*sf.mu*gripT(p.T[w])*wearG(p.wear[w])*clamp(1-0.09*(Fz[w]/4000-1),0.82,1.1),cap=mu*Fz[w];
   let fx=w<2?fb:rb,slide=false;
   /* assists keep the tyre inside its friction ellipse, using the lateral force the tyre carried a substep ago */
   const fyp=p.fyp[w],room=Math.sqrt(Math.max(0,(cap*0.97)**2-fyp*fyp));
@@ -631,7 +647,7 @@ function physStep(p,dt,thr,brk){
   fx-=sf.drag*m/4*vl;
   const bx=fx*c-fy*s,by=fx*s+fy*c;Fx+=bx;Fy+=by;Mz+=W0.lz*by-W0.lx*bx;
   const ps=Math.abs(fy*vt)+Math.abs(fx)*Math.abs(vl)*(slide?1:0.05*Math.abs(fx)/cap);
-  p.T[w]=clamp(p.T[w]+((ps*0.00004+0.011*Math.abs(vl)*Fz[w]/4000)*heat-(p.T[w]-28)*(0.004+0.0002*v))*dt,30,150);
+  p.wear[w]=Math.min(1,p.wear[w]+ps*WEARK*TY().wr*(1+Math.max(0,p.T[w]-TY().opt-12)*0.04)*dt);p.T[w]=clamp(p.T[w]+((ps*0.00004+0.011*Math.abs(vl)*Fz[w]/4000)*heat-(p.T[w]-28)*(0.004+0.0002*v))*dt,30,150);
   if(p.dbg){p.dbg[w]=[al,fx,fy,cap,Fz[w],slide?1:0]}const sl=slide?1:Math.max(0,Math.abs(al)/0.16-0.6);if(sl>slipMax)slipMax=sl;p.wsl[w]=slide?1:0}
  Fx-=sg*(drag+0.012*Wt)*(Math.abs(vx)>0.2?1:Math.abs(vx)/0.2);
  const ovx=vx;
@@ -644,12 +660,16 @@ function physStep(p,dt,thr,brk){
  p.h+=p.r*dt;const sh=Math.sin(p.h),ch=Math.cos(p.h);p.x+=(p.vx*sh+p.vy*ch)*dt;p.z+=(p.vx*ch-p.vy*sh)*dt}
 function project(p){let best=1e18,bi=p.ti;const st=bi;for(let k=-25;k<=25;k++){const i=(st+k+N)%N,dd=(X[i]-p.x)**2+(Z[i]-p.z)**2;if(dd<best){best=dd;bi=i}}
  const dx=p.x-X[bi],dz=p.z-Z[bi];p.s=((bi*DS+dx*TX[bi]+dz*TZ[bi])%L+L)%L;p.d=dx*TZ[bi]-dz*TX[bi];p.ti=bi}
-function updPlayer(dt){const p=P;
+function readInputs(dt){
  kThr+=((keys.ArrowUp||keys.w?1:0)-kThr)*Math.min(1,dt*6);kBrk+=((keys.ArrowDown||keys.s?1:0)-kBrk)*Math.min(1,dt*8);
  kSt+=(((keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0))-kSt)*Math.min(1,dt*5);
  let thr=Math.max(inp.thr,kThr),brk=Math.max(inp.brk,kBrk),st=0;
  if(Math.abs(kSt)>0.02)st=kSt;else if(S.ctrl==='touch'||!inp.motion)st=inp.touchSt;else{let t=wrapA(inp.tilt-inp.tilt0)/(S.sens*Math.PI/180);if(S.inv)t=-t;st=Math.abs(t)<0.03?0:t}
- st=clamp(st,-1,1);if(!(Math.abs(kSt)>0.02))st=st*(0.4+0.6*Math.abs(st));inp.stS+=(st-inp.stS)*Math.min(1,dt*14);
+ st=clamp(st,-1,1);if(!(Math.abs(kSt)>0.02))st=st*(0.4+0.6*Math.abs(st));return[thr,brk,st]}
+const RIN={thr:0,brk:0,st:0,at:0};
+function updPlayer(dt){const p=P;
+ let thr,brk,st;if(MODE==='tv'){thr=RIN.thr;brk=RIN.brk;st=RIN.st}else[thr,brk,st]=readInputs(dt);
+ inp.stS+=(st-inp.stS)*Math.min(1,dt*14);
  if(FORCE){thr=FORCE.thr;brk=FORCE.brk;inp.stS=FORCE.st||0;p.boost=!!FORCE.ers;p.drsOpen=!!FORCE.drs}else if(AUTO){const a=auto(p);thr=a[0];brk=a[1];inp.stS=a[2]}
  p.thrI=thr;p.brkI=brk;
  if(state==='count'){p.vx=p.vy=p.r=0;p.rpm=4000+thr*8500;p.gear=0;return}
@@ -723,7 +743,7 @@ function updCam(dt,snap){const p=P;if(!p)return;const v=Math.hypot(p.vx,p.vy);
  const hs=v>60?(Math.random()-.5)*0.004*(v/90):0;
  if(camMode===0){const vh=p.h+(v>5?clamp(Math.atan2(p.vy,Math.abs(p.vx)),-0.5,0.5)*0.6:0);if(snap)camH=vh;else camH+=wrapA(vh-camH)*(1-Math.exp(-dt*6));
   const bx=Math.sin(camH),bz=Math.cos(camH);camera.position.set(-(p.x-bx*6.4),2.0+shy+hs,p.z-bz*6.4);camera.lookAt(-(p.x+bx*6),0.95+shy*.5,p.z+bz*6);camera.fov=52+8*clamp(v/95,0,1)}
- else{const fx=Math.sin(p.h),fz=Math.cos(p.h),lo=camMode===1?[1.13,-0.2]:[0.74,0.05],pitch=clamp(-p.axF*0.0006,-0.03,0.03);
+ else{const fx=Math.sin(p.h),fz=Math.cos(p.h),lo=camMode===1?[1.13,-0.2]:[0.77,0.05],pitch=clamp(-p.axF*0.0006,-0.03,0.03);
   camera.position.set(-(p.x+fx*(lo[1]+0.15))+shx*.3,lo[0]+shy*.5+hs,p.z+fz*(lo[1]+0.15));camera.lookAt(-(p.x+fx*40),lo[0]-0.6-pitch*40+shy,p.z+fz*40);camera.fov=(camMode===2?60:56)+6*clamp(v/95,0,1)}
  camera.updateProjectionMatrix();sky.position.copy(camera.position);
  sun.target.position.set(-p.x,0,p.z);sun.position.set(-p.x+SUN.x*160,SUN.y*160,p.z+SUN.z*160)}
@@ -748,7 +768,7 @@ function hud(){const p=P,kmh=Math.round(Math.max(0,Math.hypot(p.vx,p.vy))*3.6);
  const e=p.energy/EMAX;$('batI').style.width=(e*100).toFixed(0)+'%';$('batP').textContent=Math.round(e*100)+'%';
  $('drsTag').className='tag'+(p.drsOpen?' op':p.drsAvail?' av':p.inZone?' zone':'');$('bstTag').className='tag'+(p.boost?' bst':'');$('towTag').className='tag tow'+(p.tow<0.15?' hid':'');
  $('drsB').className='rb'+(p.drsOpen?' op':p.drsAvail?' av':'');$('ersB').className='rb'+(p.boost?' on':'');
- const ty=TY();tyEls.forEach((el,w)=>{const T=p.T[w];el.textContent=Math.round(T);el.style.background=T<ty.opt-25?'#4aa8ff':T<ty.opt-10?'#8fd3ff':T<=ty.opt+12?'#19d26b':T<=ty.opt+24?'#ffb000':'#ff3b30'});
+ tyreCells(p.T,p.wear);
  $('stwI').style.left=(50+inp.stS*48)+'%';
  $('thr').firstChild.style.height=(p.thrI*100)+'%';$('brk').firstChild.style.height=(p.brkI*100)+'%';$('thr').lastChild.textContent=Math.round(p.thrI*100)+'%';$('brk').lastChild.textContent=Math.round(p.brkI*100)+'%';
  $('lapT').textContent=clamp(p.lapN+1,1,S.laps)+'/'+S.laps;$('posT').textContent='P'+p.pos;
@@ -762,19 +782,21 @@ function drawMap(){const w=300,h=232;if(!mapB){let a=1e9,b=-1e9,c=1e9,d=-1e9;for
 function tower(){const ord=order(),me=P.pos-1,show=new Set([0,1,2]);for(let k=me-1;k<=me+1;k++)if(k>=0&&k<ord.length)show.add(k);
  let h='<div class="hd"><span>KRUG '+clamp(ord[0].lapN+1,1,S.laps)+'/'+S.laps+'</span><span>'+(state==='count'?'START':fmt1(raceT))+'</span></div>',last=-1;
  [...show].sort((a,b)=>a-b).forEach(k=>{if(last>=0&&k!==last+1)h+='<div class="sep"></div>';last=k;const c=ord[k],ld=ord[0];let gp='';
-  if(k===0)gp=c.fin?'CILJ':'Lider';else{const lb=Math.floor((ld.dist-c.dist)/L);gp=lb>=1&&!c.fin?'+'+lb+' krug':(c.fin&&ld.fin?'+'+(c.finT-ld.finT).toFixed(1):'+'+Math.max(0,gapTo(c,ld)).toFixed(1))}
+  if(k===0)gp=c.fin?'CILJ':'Lider';else{const lb=Math.floor((ld.dist-c.dist)/L);gp=lb>=1&&!c.fin?'+'+lb+' krug':(c.fin&&ld.fin?'+'+(c.finT-ld.finT).toFixed(1):(gapTo(c,ld)>=99?'':'+'+Math.max(0,gapTo(c,ld)).toFixed(1)))}
   if(state==='count')gp='';h+='<div class="r'+(c.isP?' me':'')+'"><b>'+(k+1)+'</b><i style="background:'+c.team.c+'"></i><span>'+c.code+(c.isP?' (TI)':'')+'</span><s>'+gp+'</s></div>'});
  $('tower').innerHTML=h}
 
 /* ================= main loop ================= */
 let last=performance.now(),dbgFrames=0,simOnly=false;
 function tick(dt){
- if(state==='count'){cdT+=dt;const n=clamp(Math.floor(cdT),0,5);if(n!==litN){litN=n;[...$('lights').children].forEach((e,i)=>e.classList.toggle('on',i<n));GLIGHTS.forEach((m,i)=>m.emissiveIntensity=i<n?8:0);if(n===3&&!AUTO)calibrate()}
+ if(state==='count'){cdT+=dt;const n=clamp(Math.floor(cdT),0,5);if(n!==litN){litN=n;[...$('lights').children].forEach((e,i)=>e.classList.toggle('on',i<n));GLIGHTS.forEach((m,i)=>m.emissiveIntensity=i<n?8:0);if(n===3&&!AUTO){if(MODE==='tv')NET.send({t:'cal'});else calibrate()}}
   if(cdT>=lightsOut){state='race';raceT=0;$('lights').classList.add('hid');GLIGHTS.forEach(m=>m.emissiveIntensity=0);msg('KRENI!',1.2);vib(80)}
   updPlayer(dt);updAI(dt)}
  else if(state==='race'||state==='done'){raceT+=dt;updPlayer(dt);updAI(dt);collide();raceLogic()}}
 function frame(t){const dt=Math.min(0.05,(t-last)/1000);last=t;dbgFrames++;
  if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
+ if(MODE==='ctl'){ctlFrame(dt);requestAnimationFrame(frame);return}
+ if(MODE==='tv'){tvFrame(dt)}
  if(!simOnly)tick(dt);
  if(P){if(state==='menu'){camH+=dt*0.1;const p=P,r=8.5;camera.position.set(-(p.x-Math.sin(camH)*r),2.4,p.z-Math.cos(camH)*r);camera.lookAt(-p.x,0.6,p.z);camera.fov=50;camera.updateProjectionMatrix();sky.position.copy(camera.position);sun.target.position.set(-p.x,0,p.z);sun.position.set(-p.x+SUN.x*160,SUN.y*160,p.z+SUN.z*160)}
   else if(state!=='pause')updCam(dt,false);
@@ -784,8 +806,9 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000);last=t;dbgFrames++;
 
 /* ================= screens ================= */
 const show=(id,on)=>$(id).classList.toggle('hid',!on);
-function racingUI(on){show('hud',on);show('ctl',on);$('steerZ').style.display=S.ctrl==='touch'?'block':'none'}
+function racingUI(on){show('hud',on);show('ctl',on&&MODE!=='tv');$('steerZ').style.display=S.ctrl==='touch'?'block':'none'}
 async function start(){
+ if(MODE==='ctl')return phoneStart();
  try{if(S.ctrl==='tilt'&&typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')msg('Senzori odbijeni – koristi prevlačenje',3)}}catch(e){}
  initAudio();try{AC&&AC.resume()}catch(e){}
  try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){}
@@ -795,18 +818,20 @@ async function start(){
  towerT=-1;msg(S.ctrl==='tilt'?'Drži telefon pravo…':'Spremi se…',2.5);
  setTimeout(()=>{if(S.ctrl==='tilt'&&!inp.motion&&state!=='menu'&&!AUTO)msg('Nema senzora – upravljaj prevlačenjem',3)},2500)}
 let prevState='race';
-function pause(){if(state!=='race'&&state!=='count')return;prevState=state;state='pause';syncUI();show('pause',1)}
-$('resumeB').onclick=()=>{show('pause',0);state=prevState;racingUI(true);last=performance.now()};
+function pause(){if(MODE==='ctl'){NET.send({t:'btn',b:'pause'});return}if(state!=='race'&&state!=='count')return;if(MODE==='tv'){prevState=state;state='pause';show('tvpause',1);NET.send({t:'paused'});return}prevState=state;state='pause';syncUI();show('pause',1)}
+$('resumeB').onclick=()=>{if(MODE==='ctl'){show('pause',0);NET.send({t:'btn',b:'resume'});return}show('pause',0);state=prevState;racingUI(true);last=performance.now()};
 $('calB').onclick=()=>{calibrate();msg('Volan kalibrisan',1.5)};
 $('restartB').onclick=()=>{show('pause',0);start()};$('quitB').onclick=()=>{show('pause',0);toMenu()};
 $('againB').onclick=()=>start();$('menuB').onclick=()=>toMenu();
-function toMenu(){state='menu';racingUI(false);show('res',0);show('menu',1);setupRace()}
+function toMenu(){if(MODE==='ctl'){NET.send({t:'btn',b:'menu'});racingUI(false);show('res',0);show('pause',0);show('menu',1);return}
+ state='menu';racingUI(false);show('res',0);show('tvpause',0);if(MODE==='tv')show('tvwait',1);else show('menu',1);setupRace()}
 function results(){state='done';const ord=order(),ld=ord[0];const est=c=>c.fin?c.finT:raceT+(S.laps*L-c.dist)/Math.max(30,c.dist/Math.max(raceT,1));
  $('resB').innerHTML=ord.map((c,k)=>{const t=est(c);let tt=k===0?fmt(t):'+'+(t-est(ld)).toFixed(3);const lb=Math.floor((ld.dist-c.dist)/L);if(!c.fin&&lb>=1)tt='+'+lb+' krug';
   return'<tr class="'+(c.isP?'me':'')+'"><td>'+(k+1)+'</td><td><span class="dot" style="background:'+c.team.c+'"></span>'+c.name+'</td><td>'+c.team.n+'</td><td class="n">'+tt+'</td><td class="n">'+fmt(c.best)+'</td></tr>'}).join('');
  const fl=ord.filter(c=>c.best).sort((a,b)=>a.best-b.best)[0];
  $('resH').textContent=P.pos===1?'Pobeda!':P.pos<=3?'Podijum! P'+P.pos:'Završio si P'+P.pos;
- $('resL').textContent='Startovao si sa P'+P.grid+'. Najbrži krug trke: '+(fl?fl.name+' '+fmt(fl.best):'--')+'.';racingUI(false);show('res',1)}
+ $('resL').textContent='Startovao si sa P'+P.grid+'. Najbrži krug trke: '+(fl?fl.name+' '+fmt(fl.best):'--')+'.';racingUI(false);show('res',1);
+ if(MODE==='tv')NET.send({t:'res',h:$('resH').textContent,l:$('resL').textContent,b:$('resB').innerHTML})}
 function syncUI(){document.querySelectorAll('.seg[data-k]').forEach(sg=>{const k=sg.dataset.k;sg.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',String(S[k])===b.dataset.v))});
  $('gripR').value=$('gripP').value=S.grip;$('gripO').textContent=$('gripPO').textContent=S.grip+'%';$('sensR').value=$('sensP').value=S.sens;$('sensO').textContent=$('sensPO').textContent=S.sens+'°';
  $('startR').value=S.start;$('startO').textContent='P'+S.start;$('tcB').classList.toggle('sel',S.tc);$('absB').classList.toggle('sel',S.abs);
@@ -819,13 +844,84 @@ document.querySelectorAll('.seg[data-k]').forEach(sg=>sg.addEventListener('click
  S[k]=v==='true'?true:v==='false'?false:isNaN(+v)?v:+v;save();syncUI();if(k==='sound'&&!S.sound&&AC){A.g.gain.value=0;A.sq.gain.value=0;A.wind.gain.value=0;A.ag.gain.value=0;A.tg.gain.value=0}
  if(k==='ctrl')$('steerZ').style.display=S.ctrl==='touch'?'block':'none';if(k==='gfx')applyGfx();if(state==='menu'&&(k==='tyre'||k==='laps'||k==='diff'))setupRace()}));
 const rng=(id,k,f)=>$(id).addEventListener('input',e=>{S[k]=+e.target.value;save();syncUI();f&&f()});
-rng('gripR','grip');rng('gripP','grip');rng('sensR','sens');rng('sensP','sens');rng('startR','start',()=>setupRace());
-$('tcB').onclick=()=>{S.tc=!S.tc;save();syncUI()};$('absB').onclick=()=>{S.abs=!S.abs;save();syncUI()};
+rng('gripR','grip');rng('gripP','grip',()=>MODE==='ctl'&&NET.send({t:'set',S}));rng('sensR','sens');rng('sensP','sens');rng('startR','start',()=>setupRace());
+$('tcB').onclick=()=>{S.tc=!S.tc;save();syncUI()};document.querySelectorAll('#pause .seg[data-k]').forEach(sg=>sg.addEventListener('click',()=>MODE==='ctl'&&NET.send({t:'set',S})));$('absB').onclick=()=>{S.abs=!S.abs;save();syncUI()};
+
+/* ================= phone ⇄ TV link (Chromecast via Presentation API; BroadcastChannel for two tabs on one computer) ================= */
+const NET={conns:[],bc:null,on:false,send(o){const m=JSON.stringify(o);for(const c of this.conns)if(c.state==='connected')try{c.send(m)}catch(e){}if(this.bc)try{this.bc.postMessage(m)}catch(e){}}};
+function onNet(m){try{m=typeof m==='string'?JSON.parse(m):m}catch(e){return}if(!m||!m.t)return;if(MODE==='tv')tvMsg(m);else phoneMsg(m)}
+function bindConn(c){if(NET.conns.includes(c))return;NET.conns.push(c);c.onmessage=e=>onNet(e.data);
+ const up=()=>{if(c.state==='connected'){if(MODE==='tv')NET.send({t:'hello'});else linkUp()}};c.onconnect=up;up();
+ c.onclose=c.onterminate=()=>{NET.conns=NET.conns.filter(x=>x!==c);if(MODE==='ctl'&&!NET.conns.length)linkDown();if(MODE==='tv'&&(state==='race'||state==='count'))pause()}}
+if('BroadcastChannel' in window){NET.bc=new BroadcastChannel('dunavGP');NET.bc.onmessage=e=>onNet(e.data)}
+/* --- TV side --- */
+function tvInit(){document.body.classList.add('tvm');show('menu',0);show('tvwait',1);$('tvwaitT').textContent='Čekam telefon… Na telefonu otvori igru i pritisni „Poveži TV”.';
+ if(navigator.presentation&&navigator.presentation.receiver)navigator.presentation.receiver.connectionList.then(l=>{l.connections.forEach(bindConn);l.onconnectionavailable=e=>bindConn(e.connection)});
+ NET.send({t:'hello'})}
+let tvHudT=0;
+function tvMsg(m){
+ if(m.t==='ping'){NET.send({t:'hello'});return}
+ if(m.t==='in'){RIN.thr=+m.a||0;RIN.brk=+m.b||0;RIN.st=clamp(+m.s||0,-1,1);RIN.at=performance.now();return}
+ if(m.t==='start'){Object.assign(S,m.S);S.ctrl='tilt';syncUI();show('tvwait',0);show('tvpause',0);show('res',0);start();return}
+ if(m.t==='set'){Object.assign(S,m.S);return}
+ if(m.t==='hi'){$('tvwaitT').textContent='Povezano sa telefonom. Na telefonu izaberi tim i pritisni START TRKE.';return}
+ if(m.t==='btn'){const b=m.b;if(b==='drs')toggleDRS();else if(b==='ers')toggleERS();else if(b==='cam')nextCam();else if(b==='pause')pause();
+  else if(b==='resume'&&state==='pause'){show('tvpause',0);state=prevState;last=performance.now();RIN.at=performance.now()}
+  else if(b==='restart'){show('tvpause',0);start()}else if(b==='menu')toMenu();else if(b==='again')start()}}
+function tvFrame(dt){
+ if((state==='race'||state==='count')&&performance.now()-RIN.at>1500){RIN.thr=RIN.brk=0;if(state==='race'&&RIN.at)pause()}
+ tvHudT+=dt;if(tvHudT<0.1||!P)return;tvHudT=0;const p=P,e=p.energy/EMAX;
+ NET.send({t:'hud',st:state,k:Math.round(Math.max(0,Math.hypot(p.vx,p.vy))*3.6),g:p.rev?'R':(state==='count'||p.gear===0)?'N':p.gear,rpm:p.rpm|0,pos:p.pos,lap:clamp(p.lapN+1,1,S.laps),laps:S.laps,
+  drs:p.drsOpen?3:p.drsAvail?2:p.inZone?1:0,bo:p.boost?1:0,e:+e.toFixed(3),tow:p.tow>=0.15?1:0,T:p.T.map(x=>Math.round(x)),W:p.wear.map(x=>+x.toFixed(2)),lit:state==='count'?litN:-1,
+  tm:$('timeT').textContent,best:$('bestT').textContent})}
+/* --- phone (controller) side --- */
+let preq=null,lastHud=null;
+function castSupported(){return typeof PresentationRequest!=='undefined'}
+function connectTV(){
+ if(!castSupported()){$('castSt').textContent='Ovaj browser ne može da pošalje igru na TV. Koristi Chrome na Android telefonu i Chromecast (ili TV sa ugrađenim Chromecast-om). Bez toga igraj uz preslikavanje ekrana.';return}
+ try{preq=preq||new PresentationRequest([location.href.split('#')[0]+'#tv']);$('castSt').textContent='Izaberi svoj Chromecast/TV u listi…';
+  preq.start().then(c=>{try{localStorage.setItem('dunavPres',c.id)}catch(e){}bindConn(c)}).catch(e=>{$('castSt').textContent='Povezivanje nije uspelo ('+(e&&e.name||e)+'). Proveri da su telefon i Chromecast na istoj Wi-Fi mreži i probaj ponovo.'})}
+ catch(e){$('castSt').textContent='Greška: '+e.message}}
+function linkUp(){if(MODE==='ctl'&&NET.on)return;MODE='ctl';NET.on=true;document.body.classList.add('ctlm');NET.send({t:'hi'});
+ $('castSt').textContent='Povezano ✓ TV prikazuje trku, telefon je samo kontroler.';$('castB').textContent='Poveži ponovo';$('startB').textContent='START TRKE NA TV-u'}
+function linkDown(){NET.on=false;MODE='solo';document.body.classList.remove('ctlm');$('castSt').textContent='Veza sa TV-om je prekinuta. Pritisni „Poveži TV” ponovo.';$('castB').textContent='Poveži TV (Chromecast)';
+ $('startB').textContent='START TRKE';racingUI(false);show('pause',0);show('res',0);show('menu',1);state='menu'}
+async function phoneStart(){
+ try{if(S.ctrl==='tilt'&&typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function')await DeviceMotionEvent.requestPermission()}catch(e){}
+ try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){}
+ try{screen.orientation&&screen.orientation.lock&&await screen.orientation.lock('landscape')}catch(e){}
+ try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
+ NET.send({t:'start',S});show('menu',0);show('res',0);show('pause',0);racingUI(true);$('lights').classList.remove('hid');msg(S.ctrl==='tilt'?'Drži telefon pravo…':'Spremi se…',2.5)}
+function phoneMsg(m){
+ if(m.t==='hello'){linkUp();return}
+ if(MODE!=='ctl')return;
+ if(m.t==='hud'){lastHud=m;ctlHud(m)}
+ else if(m.t==='msg'){$('msg').textContent=m.x;$('msg').style.opacity=1;msgT=m.d}
+ else if(m.t==='vib'){if(canVib)try{navigator.vibrate&&navigator.vibrate(m.ms)}catch(e){}}
+ else if(m.t==='cal')calibrate();
+ else if(m.t==='paused'){syncUI();show('pause',1)}
+ else if(m.t==='res'){$('resH').textContent=m.h;$('resL').textContent=m.l;$('resB').innerHTML=m.b;racingUI(false);show('res',1)}}
+let sendT=0;
+function ctlFrame(dt){const r=readInputs(dt);inp.stS=r[2];sendT+=dt;if(sendT>=1/40){sendT=0;NET.send({t:'in',a:+r[0].toFixed(3),b:+r[1].toFixed(3),s:+r[2].toFixed(4)})}
+ $('thr').firstChild.style.height=(r[0]*100)+'%';$('brk').firstChild.style.height=(r[1]*100)+'%';$('thr').lastChild.textContent=Math.round(r[0]*100)+'%';$('brk').lastChild.textContent=Math.round(r[1]*100)+'%';$('stwI').style.left=(50+r[2]*48)+'%'}
+function ctlHud(m){$('spd').firstChild.nodeValue=m.k;$('gearb').firstChild.nodeValue=m.g;
+ const on=clamp(Math.round((m.rpm-8500)/3700*15),0,15);ledEls.forEach((e,i)=>e.style.background=i<on?(i<5?'#19d26b':i<10?'#e10600':'#7c4dff'):'#222');
+ $('batI').style.width=(m.e*100).toFixed(0)+'%';$('batP').textContent=Math.round(m.e*100)+'%';
+ $('drsTag').className='tag'+['',' zone',' av',' op'][m.drs];$('bstTag').className='tag'+(m.bo?' bst':'');$('towTag').className='tag tow'+(m.tow?'':' hid');
+ $('drsB').className='rb'+['','',' av',' op'][m.drs];$('ersB').className='rb'+(m.bo?' on':'');tyreCells(m.T,m.W);
+ $('lapT').textContent=m.lap+'/'+m.laps;$('posT').textContent='P'+m.pos;$('timeT').textContent=m.tm;$('bestT').textContent=m.best;
+ if(m.lit>=0){$('lights').classList.remove('hid');[...$('lights').children].forEach((e,i)=>e.classList.toggle('on',i<m.lit))}else $('lights').classList.add('hid')}
+function tyreCells(T,W){const ty=TY();tyEls.forEach((el,w)=>{const t=T[w];el.textContent=Math.round(t);el.style.background=t<ty.opt-25?'#4aa8ff':t<ty.opt-10?'#8fd3ff':t<=ty.opt+12?'#19d26b':t<=ty.opt+24?'#ffb000':'#ff3b30';
+ el.style.boxShadow='inset 0 -'+Math.round((W?W[w]:0)*13)+'px 0 rgba(0,0,0,.55)';el.title='Istrošenost '+Math.round((W?W[w]:0)*100)+'%'})}
+$('castB').onclick=connectTV;
+if(!castSupported()&&MODE!=='tv')$('castSt').textContent+=' (Potreban je Chrome na Androidu – ovaj browser to ne podržava, pa igraj uz preslikavanje ekrana.)';
+if(location.hash==='#ctl-local')setTimeout(()=>NET.send({t:'ping'}),300);
 $('startB').onclick=start;
 addEventListener('resize',resize);applyGfx();syncUI();setupRace();
 $('startB').disabled=false;$('startB').textContent='START TRKE';
 window.MGP_OK=1;window.MGP={lapT(mu,pw){const v=buildProfile(mu,pw||PAI);let t=0;for(let i=0;i<N;i++)t+=DS/v[i];return t},physStep,SURF,force(o){FORCE=o},autoMu(m){AMU=m;VPA=buildProfile(AMU,PICE*ETA)},sim(sec,dt=1/60){simOnly=true;const n=Math.round(sec/dt);for(let i=0;i<n;i++)tick(dt);return n},get P(){return P},get cars(){return cars},get state(){return state},get t(){return raceT},get frames(){return dbgFrames},L,ZONES,info:()=>renderer.info};
 if(AUTO){S.ctrl='touch';setTimeout(start,300)}
+if(MODE==='tv')tvInit();
 requestAnimationFrame(frame);
 </script>
 </body>

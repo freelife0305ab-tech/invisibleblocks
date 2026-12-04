@@ -1,17 +1,19 @@
-# Monoposto GP
+# Dunav GP
 
-3D F1 trka za telefon i TV. Telefon je volan: naginješ ga levo-desno da skrećeš, a gas i kočnicu doziraš palčevima. Ekran telefona preslikaš na TV.
+3D F1 trka za TV i telefon. TV prikazuje stazu i bolid iz kokpita, a telefon je samo kontroler: naginješ ga levo-desno da skrećeš, a gas i kočnicu doziraš palčevima.
 
 **Igraj:** https://raw.githack.com/freelife0305ab-tech/invisibleblocks/ccr-39c19f29-v8yl4p/f1-igra/index.html
 
-## Kako da igraš na TV-u
+## Kako da igraš na TV-u (telefon je samo kontroler)
 
-1. Otvori link na telefonu (Chrome na Androidu, Safari na iPhone-u).
-2. Uključi preslikavanje ekrana na TV:
-   - Android: Smart View, Cast ili Screen mirroring.
-   - iPhone: Kontrolni centar → Preslikavanje ekrana.
-3. Okreni telefon horizontalno, izaberi tim i pritisni START TRKE. Na iPhone-u dozvoli senzore pokreta.
+Potrebni su Android telefon sa Chrome-om i Chromecast ili TV sa ugrađenim Chromecast-om, na istoj Wi-Fi mreži.
+
+1. Otvori link na telefonu u Chrome-u.
+2. Pritisni **Poveži TV (Chromecast)** i izaberi svoj TV. TV sam otvara igru.
+3. Na telefonu izaberi tim i pritisni **START TRKE NA TV-u**.
 4. Dok se pale svetla, drži telefon pravo, tada se volan kalibriše.
+
+Ako nemaš Chromecast (na primer na iPhone-u), igra radi i uz obično preslikavanje ekrana. Tada se trka vidi i na telefonu.
 
 ## Kontrole
 
@@ -22,7 +24,7 @@
 | Leva pedala | Kočnica; drži je kad stojiš da kreneš u rikverc |
 | DRS | Otvara zadnje krilo na pravcu kada si manje od 1 s iza auta ispred |
 | BATERIJA | Boost od 120 kW iz baterije od 4 MJ |
-| CAM | TV kamera, T-cam, kokpit |
+| CAM | Kokpit (podrazumevano, bez HALO-a), TV kamera, T-cam |
 
 ## Fizika
 
@@ -38,6 +40,7 @@
   - Gorivo se troši.
 - Gume i podloga:
   - Temperatura guma ima radni prozor za meke, srednje i tvrde gume.
+  - Gume se habaju (srednje oko 2–3 % po krugu); posle oko 70 % grip naglo pada.
   - Ivičnjaci, trava i šljunak imaju različit grip.
 - Oštećenje prednjeg krila smanjuje potisak napred.
 - Podešavanja: grip guma (50–150 %), kontrola proklizavanja i ABS.

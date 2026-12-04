@@ -31,7 +31,7 @@ Ako nemaš Chromecast (na primer na iPhone-u), igra radi i uz obično preslikava
 - Model sa 4 točka i Pacejka krivom guma. Ima elipsu trenja, prenos opterećenja napred-nazad i levo-desno, i osetljivost gume na opterećenje.
 - Aerodinamika:
   - Potisak i otpor rastu sa kvadratom brzine.
-  - Zatvoreni DRS daje manji otpor.
+  - Otvoren DRS smanjuje otpor i potisak na zadnjem krilu.
   - Iza drugog auta dobijaš zavetrinu, ali i prljav vazduh koji smanjuje potisak.
 - Pogon i energija:
   - V6 od 575 kW sa 8 brzina.

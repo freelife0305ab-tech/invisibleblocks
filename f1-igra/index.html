@@ -550,7 +550,7 @@ function setupRace(){
  updCam(0,true)}
 
 /* ================= input ================= */
-const inp={thr:0,brk:0,stS:0,tilt:0,tilt0:0,motion:false,touchSt:0,flip:1};
+const inp={thr:0,brk:0,stS:0,tilt:0,tilt0:null,motion:false,touchSt:0};
 const keys={};
 addEventListener('keydown',e=>{keys[e.key]=1;if(state!=='race'&&state!=='count')return;const k=e.key.toLowerCase();
  if(k==='e')toggleDRS();if(k==='q')toggleERS();if(k==='c')nextCam();if(k==='p'||k==='escape')pause()});
@@ -565,13 +565,13 @@ bindPad($('thr'),'thr');bindPad($('brk'),'brk');
  el.addEventListener('pointerdown',e=>{if(S.ctrl!=='touch')return;e.preventDefault();id=e.pointerId;try{el.setPointerCapture(id)}catch(_){}upd(e)});
  el.addEventListener('pointermove',e=>{if(e.pointerId===id)upd(e)});
  const end=e=>{if(e.pointerId===id){id=null;inp.touchSt=0}};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
-addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;inp.motion=true;
- const ang=(screen.orientation&&typeof screen.orientation.angle==='number')?screen.orientation.angle:(window.orientation||0);
- /* iOS reports gravity with the opposite sign to Android: learn the sign from the axis that points up while the phone is held upright */
- const land=ang===90||ang===270||ang===-90,up=land?a.x*(ang===90?1:-1):a.y;if(Math.abs(up)>3)inp.flip+=(Math.sign(up)-inp.flip)*0.08;const f=inp.flip<0?-1:1;
- const v=f*(ang===90?a.y:land?-a.y:-a.x);/* wheel angle in the screen plane, so it does not shrink when the phone is tilted back */
- inp.tilt+=(Math.atan2(v,Math.max(f*up,3.5))-inp.tilt)*0.5});
-const calibrate=()=>{inp.tilt0=inp.tilt};
+/* Steering = rotation of the phone in its screen plane (like a wheel). Gravity rotates the opposite way in the phone's own x/y axes,
+   so the angle of gravity there works the same for landscape left/right, portrait, Android and iOS, and does not shrink when the phone leans back. */
+addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
+ if(Math.hypot(a.x,a.y)<2.5)return;inp.motion=true;const phi=Math.atan2(a.y,a.x);inp.tilt=wrapA(inp.tilt+wrapA(phi-inp.tilt)*0.5)});
+/* centre: the calibrated angle, or until calibrated the nearest straight landscape/portrait position */
+const tiltC=()=>inp.tilt0!=null?inp.tilt0:Math.round(inp.tilt/(Math.PI/2))*(Math.PI/2);
+const calibrate=()=>{if(inp.motion)inp.tilt0=inp.tilt};
 let canVib=false;addEventListener('pointerdown',()=>{canVib=true},{once:true});
 const vib=ms=>{if(MODE==='tv'){NET.send({t:'vib',ms});return}if(!canVib)return;try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 function toggleDRS(){if(!P)return;if(P.drsOpen)P.drsOpen=false;else if(P.drsAvail){P.drsOpen=true;vib(15)}else msg('DRS nije dostupan',1)}
@@ -594,7 +594,7 @@ function initAudio(){if(AC||!S.sound)return;try{AC=new (window.AudioContext||win
  const n1=nz(),sf=AC.createBiquadFilter();sf.type='bandpass';sf.frequency.value=1400;sf.Q.value=6;A.sq=AC.createGain();A.sq.gain.value=0;n1.connect(sf);sf.connect(A.sq);A.sq.connect(AC.destination);
  const n2=nz(),wf=AC.createBiquadFilter();wf.type='lowpass';wf.frequency.value=500;A.wind=AC.createGain();A.wind.gain.value=0;n2.connect(wf);wf.connect(A.wind);A.wind.connect(AC.destination);
  A.ao=mk('sawtooth');A.af=AC.createBiquadFilter();A.af.type='lowpass';A.af.frequency.value=1500;A.ag=AC.createGain();A.ag.gain.value=0;A.ao.connect(A.af);A.af.connect(A.ag);A.ag.connect(AC.destination)}catch(e){AC=null}}
-function audio(){if(!AC)return;const on=S.sound&&(state==='race'||state==='count')?1:0,t=AC.currentTime,f=P.rpm/60*3,th=P.thrI||0;
+function audio(){if(!AC||!isFinite(P.rpm)||!isFinite(P.vx))return;const on=S.sound&&(state==='race'||state==='count')?1:0,t=AC.currentTime,f=P.rpm/60*3,th=P.thrI||0;
  A.o1.frequency.setTargetAtTime(f,t,.015);A.o2.frequency.setTargetAtTime(f*.5,t,.015);A.o3.frequency.setTargetAtTime(f*1.5,t,.015);
  A.f.frequency.setTargetAtTime(700+P.rpm*.22*(.35+th),t,.03);A.g.gain.setTargetAtTime(on*(.03+.08*Math.max(th,.12))*(P.shiftT>0?.4:1),t,.02);
  A.tb.frequency.setTargetAtTime(2500+P.rpm*.35,t,.05);A.tg.gain.setTargetAtTime(on*th*.012*clamp(P.rpm/12000,0,1),t,.08);
@@ -615,7 +615,7 @@ function physStep(p,dt,thr,brk){
  const Ff=Wt*CB/LW+Df-m*p.axF*HCG/LW,Fr=Wt*CA/LW+Dr+m*p.axF*HCG/LW,dLf=m*p.ayF*HCG*ROLLF/TF,dLr=m*p.ayF*HCG*(1-ROLLF)/TR;
  const Fz=p.Fz;Fz[0]=Math.max(60,Ff/2+dLf);Fz[1]=Math.max(60,Ff/2-dLf);Fz[2]=Math.max(60,Fr/2+dLr);Fz[3]=Math.max(60,Fr/2-dLr);
  const wheelRpm=Math.abs(vx)/(2*Math.PI*RW)*60;
- if(!p.rev){let gr=p.gear||1;let rpm=wheelRpm*GEARS[gr-1];if(rpm>12200&&gr<8){gr++;p.shiftT=0.05}else if(gr>1&&wheelRpm*GEARS[gr-2]<11200&&rpm<8400)gr--;
+ if(!p.rev){let gr=p.gear>0?p.gear:1;let rpm=wheelRpm*GEARS[gr-1];if(rpm>12200&&gr<8){gr++;p.shiftT=0.05}else if(gr>1&&wheelRpm*GEARS[gr-2]<11200&&rpm<8400)gr--;
   p.gear=gr;rpm=wheelRpm*GEARS[gr-1];p.rpm=Math.min(12800,Math.max(rpm,4000+thr*(gr===1?6500:0)))}else{p.gear=-1;p.rpm=4500+brk*3000}
  const pc=clamp(1-((p.rpm-11500)/9000)**2,0.3,1);
  let Pw=PICE*ETA*pc*thr*(0.93+0.07*(p.team.p-0.979)/0.021);
@@ -664,7 +664,7 @@ function readInputs(dt){
  kThr+=((keys.ArrowUp||keys.w?1:0)-kThr)*Math.min(1,dt*6);kBrk+=((keys.ArrowDown||keys.s?1:0)-kBrk)*Math.min(1,dt*8);
  kSt+=(((keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0))-kSt)*Math.min(1,dt*5);
  let thr=Math.max(inp.thr,kThr),brk=Math.max(inp.brk,kBrk),st=0;
- if(Math.abs(kSt)>0.02)st=kSt;else if(S.ctrl==='touch'||!inp.motion)st=inp.touchSt;else{let t=wrapA(inp.tilt-inp.tilt0)/(S.sens*Math.PI/180);if(S.inv)t=-t;st=Math.abs(t)<0.03?0:t}
+ if(Math.abs(kSt)>0.02)st=kSt;else if(S.ctrl==='touch'||!inp.motion)st=inp.touchSt;else{let t=wrapA(inp.tilt-tiltC())/(S.sens*Math.PI/180);if(S.inv)t=-t;st=Math.abs(t)<0.03?0:t}
  st=clamp(st,-1,1);if(!(Math.abs(kSt)>0.02))st=st*(0.4+0.6*Math.abs(st));return[thr,brk,st]}
 const RIN={thr:0,brk:0,st:0,at:0};
 function updPlayer(dt){const p=P;
@@ -674,7 +674,7 @@ function updPlayer(dt){const p=P;
  p.thrI=thr;p.brkI=brk;
  if(state==='count'){p.vx=p.vy=p.r=0;p.rpm=4000+thr*8500;p.gear=0;return}
  if(!p.rev&&Math.abs(p.vx)<0.4&&brk>0.3&&thr<0.05){p.revT+=dt;if(p.revT>0.7){p.rev=true;msg('Rikverc',1)}}else if(!p.rev)p.revT=0;
- if(p.rev&&thr>0.1&&p.vx>-0.5){p.rev=false;p.revT=0}
+ if(p.rev&&thr>0.1){p.rev=false;p.revT=0;p.gear=1}
  const v=Math.hypot(p.vx,p.vy),dmax=0.36/(1+v/19);p.delta+=clamp(inp.stS*dmax-p.delta,-1.4*dt,1.4*dt);
  if(brk>0.1&&p.drsOpen)p.drsOpen=false;
  let tow=0;for(const c of cars){if(c.isP)continue;let ds=c.s-p.s;if(ds<-L/2)ds+=L;if(ds>L/2)ds-=L;if(ds>4&&ds<50&&Math.abs(c.d-p.d)<2.4)tow=Math.max(tow,1-ds/50)}p.tow=tow;

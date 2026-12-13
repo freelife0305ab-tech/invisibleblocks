@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TicketDesk demo</title>
+<meta name="claude:search" content="A dark spreadsheet-style passenger list for a flight ticket office, with red accents. Staff add passengers with name, passport number, passport expiry, ticket price, flight date and notes, and set a reminder one to seven days before the flight. Works like a small private Excel sheet with sorting, search and due-reminder alerts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;800&family=Roboto+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e0e10;--s:#16161a;--s2:#1e1e23;--alt:#131316;--b:#2a2a31;--red:#e5243b;--redD:#8e1222;--redS:rgba(229,36,59,.14);--ink:#ededf0;--dim:#9a9aa6;--ok:#3ddc84}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Roboto,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;padding:18px clamp(12px,3vw,28px) 90px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:23px;letter-spacing:-.5px}
+.brand i{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,var(--red),var(--redD));box-shadow:0 0 18px rgba(229,36,59,.35)}
+.brand b{color:var(--red);font-weight:800}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--b);border-radius:20px;background:var(--s);font-size:12px;color:var(--dim)}
+.pill:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.sp{flex:1}
+.btn{border:0;border-radius:10px;padding:0 18px;min-height:44px;background:var(--red);color:#fff;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{filter:brightness(1.1)}
+.ghost{background:transparent;border:1px solid var(--b);color:var(--ink);font-weight:500}
+.icon{width:44px;height:44px;padding:0;justify-content:center;background:transparent;border:1px solid var(--b);color:var(--ink);position:relative}
+.icon .n{position:absolute;top:-6px;right:-6px;background:var(--red);color:#fff;font-size:11px;font-weight:700;border-radius:10px;padding:1px 6px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0}
+.stat{display:flex;gap:14px;align-items:center;padding:18px;background:var(--s);border:1px solid var(--b);border-radius:14px}
+.stat i{width:44px;height:44px;border-radius:10px;background:var(--redS);display:grid;place-items:center;flex:none}
+.stat strong{display:block;font-size:26px;font-weight:800;line-height:1.1}
+.stat span{color:var(--dim);font-size:13px}
+.stat.hot{border-color:rgba(229,36,59,.6);background:linear-gradient(135deg,rgba(229,36,59,.15),var(--s))}
+.stat.hot strong{color:var(--red)}
+.tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.search{position:relative;flex:0 1 380px}
+.search input{width:100%;padding:12px 12px 12px 40px;background:var(--s2);border:1px solid var(--b);border-radius:10px;font-size:16px}
+.search svg{position:absolute;left:12px;top:50%;translate:0 -50%}
+.seg{display:flex;border:1px solid var(--b);border-radius:22px;overflow:hidden;margin-left:auto}
+.seg button{border:0;background:transparent;padding:0 20px;min-height:40px}
+.seg button+button{border-left:1px solid var(--b)}
+.seg .on{background:var(--red);color:#fff}
+.grid{background:var(--s);border:1px solid var(--b);border-radius:14px;overflow:auto;max-height:calc(100vh - 290px);min-height:240px}
+table{width:100%;min-width:1150px;border-collapse:collapse}
+th{position:sticky;top:0;background:var(--s2);text-align:left;font-size:11px;letter-spacing:1px;font-weight:700;color:var(--dim);padding:14px;border-bottom:2px solid var(--red);white-space:nowrap;user-select:none}
+th[data-k]{cursor:pointer}th.on{color:var(--red)}
+td{padding:0 14px;height:52px;border-bottom:1px solid var(--b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
+tbody tr{cursor:pointer;box-shadow:inset 3px 0 0 transparent}
+tbody tr:nth-child(even){background:var(--alt)}
+tbody tr:hover{background:#241418}
+tr.urg{box-shadow:inset 3px 0 0 var(--red)}
+tr.past td{color:var(--dim)}
+.nm{font-weight:600}.mono{font-family:"Roboto Mono",monospace;letter-spacing:.5px;font-size:14px}
+.tag{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;border:1px solid}
+.t-red{color:var(--red);border-color:rgba(229,36,59,.5);background:rgba(229,36,59,.12)}
+.t-fill{color:#fff;background:var(--red);border-color:var(--red)}
+.t-dim{color:var(--dim);border-color:#44444c;background:rgba(154,154,166,.1)}
+.bell{color:var(--red)}
+.cards{display:none;gap:10px}
+.card{background:var(--s);border:1px solid var(--b);border-radius:14px;padding:14px;cursor:pointer}
+.card.urg{border-color:rgba(229,36,59,.7)}
+.card h3{margin:0 0 8px;font-size:16px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.card p{margin:4px 0;display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.card p span:last-child{color:var(--dim)}
+.card .note{color:var(--dim);font-size:13px;display:block}
+.empty{text-align:center;padding:60px 20px;color:var(--dim)}
+.empty h3{color:var(--ink);margin:10px 0 4px}
+.fab{display:none;position:fixed;right:18px;bottom:18px;width:58px;height:58px;border-radius:16px;justify-content:center;padding:0;font-size:28px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.foot{color:var(--dim);font-size:13px;margin-top:12px}
+/* dialogs */
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.veil.open{display:flex}
+.dlg{background:var(--s);border:1px solid var(--b);border-radius:16px;width:min(600px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column}
+.dlg h2{margin:0;font-size:20px;display:flex;align-items:center;gap:10px;padding:20px 20px 8px 24px}
+.dlg h2:before{content:"";width:4px;height:22px;border-radius:2px;background:var(--red)}
+.dlg h2 button{margin-left:auto}
+.body{overflow:auto;padding:8px 24px 20px}
+.lbl{font-size:11px;letter-spacing:1.2px;font-weight:700;color:var(--dim);margin:16px 0 10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.f{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.f label{font-size:12px;color:var(--dim)}
+.f input,.f textarea{background:var(--s2);border:1px solid var(--b);border-radius:10px;padding:12px 14px;font-size:16px;width:100%}
+.f input:focus,.f textarea:focus{border-color:var(--red);outline:none}
+.f input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.8)}
+.err{color:var(--red);font-size:12px;min-height:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{background:var(--s2);border:1px solid var(--b);border-radius:8px;padding:0 14px;min-height:40px}
+.chips .on{background:var(--red);border-color:var(--red);color:#fff}
+.hint{color:var(--dim);font-size:13px;margin-top:8px}
+.acts{display:flex;gap:12px;align-items:center;padding:14px 24px 18px;border-top:1px solid var(--b)}
+.del{background:none;border:0;color:var(--red);min-height:44px}
+.rem{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--b);border-radius:12px;margin-bottom:10px;background:var(--s2)}
+.rem b{display:block}
+.rem small{color:var(--dim)}
+.toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--s2);border:1px solid var(--red);border-radius:12px;padding:12px 16px;display:none;gap:10px;align-items:center;z-index:20;box-shadow:0 8px 30px rgba(0,0,0,.6);max-width:calc(100% - 32px)}
+.toast.show{display:flex}
+.toast div{min-width:0}
+@media(max-width:760px){
+ .grid,.newbtn{display:none}.cards{display:grid}.fab{display:inline-flex}
+ .stats{gap:8px}.stat{padding:12px;display:block}.stat i{display:none}.stat strong{font-size:22px}.stat span{font-size:11px}
+ .pill{display:none}.toast{width:calc(100% - 32px);bottom:90px}
+ .seg{margin-left:0;width:100%}.seg button{flex:1}.search{flex:1 1 100%}
+ .row{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:no-preference){.btn,.card,tbody tr{transition:background .15s,filter .15s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header>
+  <div class="brand"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M2.5 19h19v2h-19zm19.57-9.36c-.21-.8-1.04-1.28-1.84-1.06L14.92 10l-6.9-6.43-1.93.51 4.14 7.17-4.97 1.33-1.97-1.54-1.45.39 2.59 4.49L21 11.49c.81-.23 1.28-1.05 1.07-1.85z"/></svg></i><span>Ticket<b>Desk</b></span></div>
+  <span class="pill">Saved in this browser</span>
+  <span class="sp"></span>
+  <button class="btn newbtn" id="add"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>New passenger</button>
+  <button class="btn icon" id="bellBtn" aria-label="Reminders"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6V11c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1z"/></svg><span class="n" id="bellN" hidden></span></button>
+  <button class="btn icon" id="setBtn" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94a7.07 7.07 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.61l-1.92-3.32a.5.5 0 0 0-.59-.22l-2.39.96a7 7 0 0 0-1.63-.94l-.36-2.54A.48.48 0 0 0 13.92 2h-3.84a.48.48 0 0 0-.48.41l-.36 2.54a7.4 7.4 0 0 0-1.63.94l-2.39-.96a.49.49 0 0 0-.59.22L2.71 8.47a.48.48 0 0 0 .12.61l2.03 1.58a7.07 7.07 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54a7.4 7.4 0 0 0 1.63-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.48.48 0 0 0-.12-.61zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg></button>
+ </header>
+
+ <section class="stats" id="stats"></section>
+
+ <div class="tools">
+  <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="#9a9aa6"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg><input id="q" placeholder="Search name, passport, notes…" aria-label="Search"></label>
+  <div class="seg" id="seg"><button data-v="up" class="on">Upcoming</button><button data-v="past">Past</button><button data-v="all">All</button></div>
+ </div>
+
+ <div class="grid"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
+ <div class="cards" id="cards"></div>
+ <div class="empty" id="empty" hidden></div>
+ <p class="foot">Demo with three sample passengers. Data stays in this browser only. The Windows and Android apps also send real notifications.</p>
+</div>
+
+<button class="btn fab" id="fab" aria-label="New passenger">+</button>
+
+<div class="veil" id="formV"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="fTitle">
+ <h2 id="fTitle"><span id="fT">New passenger</span><button class="btn icon" data-close aria-label="Close">✕</button></h2>
+ <form class="body" id="form" novalidate>
+  <div class="lbl">PASSENGER</div>
+  <div class="f"><label for="name">Full name *</label><input id="name" autocomplete="off"><span class="err" id="eName"></span></div>
+  <div class="row">
+   <div class="f"><label for="pass">Passport number</label><input id="pass" autocomplete="off" style="text-transform:uppercase"></div>
+   <div class="f"><label for="exp">Passport expiry</label><input id="exp" type="date"></div>
+  </div>
+  <div class="lbl">FLIGHT &amp; TICKET</div>
+  <div class="row">
+   <div class="f"><label for="fly">Flight date *</label><input id="fly" type="date"><span class="err" id="eFly"></span></div>
+   <div class="f"><label for="price">Ticket price (<span class="cur"></span>)</label><input id="price" inputmode="decimal"><span class="err" id="ePrice"></span></div>
+  </div>
+  <div class="lbl">REMINDER BEFORE THE FLIGHT</div>
+  <div class="chips" id="chips"></div>
+  <div class="hint" id="hint"></div>
+  <div class="lbl">NOTES</div>
+  <div class="f"><textarea id="notes" rows="3" placeholder="Route, airline, phone number, anything else…"></textarea></div>
+ </form>
+ <div class="acts"><button class="del" id="del" type="button">🗑 Delete</button><span class="sp"></span><button class="btn ghost" data-close type="button">Cancel</button><button class="btn" id="save" type="button">✓ <span id="saveT">Add passenger</span></button></div>
+</div></div>
+
+<div class="veil" id="setV"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+ <h2 id="sTitle">Settings<button class="btn icon" data-close aria-label="Close">✕</button></h2>
+ <div class="body">
+  <div class="row">
+   <div class="f"><label for="rt">Reminder time</label><input id="rt" type="time"></div>
+   <div class="f"><label for="cur">Currency</label><input id="cur" maxlength="6"></div>
+  </div>
+  <p class="hint">Reminders show at this time, the chosen number of days before each flight.</p>
+  <button class="btn ghost" id="reset" type="button">Restore the sample data</button>
+ </div>
+ <div class="acts"><span class="sp"></span><button class="btn" id="saveSet" type="button">Save</button></div>
+</div></div>
+
+<div class="veil" id="remV"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="rTitle">
+ <h2 id="rTitle">Reminders<button class="btn icon" data-close aria-label="Close">✕</button></h2>
+ <div class="body" id="remList"></div>
+</div></div>
+
+<div class="veil" id="askV"><div class="dlg" style="width:min(420px,100%)" role="alertdialog" aria-modal="true" aria-labelledby="aTitle">
+ <h2 id="aTitle">Delete passenger?</h2>
+ <div class="body" id="askTxt"></div>
+ <div class="acts"><span class="sp"></span><button class="btn ghost" data-close type="button">Cancel</button><button class="btn" id="askOk" type="button">Delete</button></div>
+</div></div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('td_'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('td_'+k,JSON.stringify(v))}catch{}}};
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{if(!s)return null;const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
+const plus=n=>{const t=today();t.setDate(t.getDate()+n);return iso(t)};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],DAY=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const fmt=s=>{const d=parse(s);return d?`${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`:'—'};
+const fmtL=d=>`${DAY[d.getDay()]}, ${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`;
+const daysLeft=p=>Math.round((parse(p.fly)-today())/864e5);
+
+const samples=()=>[
+ {id:1,name:'Ana Kovač',pass:'AB1234567',exp:plus(1600),price:289,fly:plus(2),rem:3,notes:'SJJ → IST, Turkish Airlines'},
+ {id:2,name:'Marko Petrović',pass:'P09876543',exp:plus(700),price:455.5,fly:plus(6),rem:7,notes:'Return flight 24 Dec'},
+ {id:3,name:'Lejla Hodžić',pass:'BH5566778',exp:plus(1100),price:199,fly:plus(20),rem:null,notes:''},
+];
+let data=store.get('passengers',null)||samples();
+let cfg=Object.assign({time:'09:00',cur:'€'},store.get('cfg',{}));
+let view='up',sortK='fly',asc=true,q='',editId=null,rem=3,seen=new Set(store.get('seen',[]));
+const save=()=>{store.set('passengers',data);render()};
+const money=v=>v==null||v===''?'—':`${Number(v).toLocaleString('en-GB',{minimumFractionDigits:Number(v)%1?2:0,maximumFractionDigits:2})} ${cfg.cur}`;
+
+const fireAt=p=>{if(!p.rem)return null;const d=parse(p.fly);const [h,m]=cfg.time.split(':').map(Number);return new Date(d.getFullYear(),d.getMonth(),d.getDate()-p.rem,h,m)};
+const dueNow=()=>data.filter(p=>{const a=fireAt(p);return a&&a<=new Date()&&daysLeft(p)>=0});
+const remTitle=p=>{const d=daysLeft(p);return d<=0?'✈ Flight today':d===1?'✈ Flight tomorrow':`✈ Flight in ${d} days`};
+const remBody=p=>`${p.name} — ${fmtL(parse(p.fly))}${p.pass?' · Passport '+p.pass:''}`;
+
+function tag(p){const d=daysLeft(p);if(d<0)return '<span class="tag t-dim">Flown</span>';if(d===0)return '<span class="tag t-fill">Today</span>';
+ const soon=p.rem?d<=p.rem:d<=3;return `<span class="tag ${soon?'t-red':'t-dim'}">${d===1?'Tomorrow':d+' days'}</span>`}
+const urgent=p=>{const d=daysLeft(p);return d>=0&&p.rem&&d<=p.rem};
+const remTxt=p=>p.rem?`<span class="bell">🔔</span> ${p.rem} day${p.rem>1?'s':''} before`:'<span style="color:var(--dim)">Off</span>';
+
+const cols=[['#',null],['PASSENGER NAME','name'],['PASSPORT NO.','pass'],['PASSPORT EXPIRY','exp'],['TICKET PRICE','price'],['FLIGHT DATE','fly'],['STATUS',null],['REMINDER','rem'],['NOTES',null]];
+
+function render(){
+ const up=data.filter(p=>daysLeft(p)>=0),wk=up.filter(p=>daysLeft(p)<=7).length;
+ $('stats').innerHTML=[['Upcoming passengers',up.length,'M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05C16.19 13.89 17 15.02 17 16.5V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z',0],
+  ['Flying in next 7 days',wk,'M2.5 19h19v2h-19zm19.57-9.36c-.21-.8-1.04-1.28-1.84-1.06L14.92 10l-6.9-6.43-1.93.51 4.14 7.17-4.97 1.33-1.97-1.54-1.45.39 2.59 4.49L21 11.49c.81-.23 1.28-1.05 1.07-1.85z',wk>0],
+  ['Reminders set',up.filter(p=>p.rem).length,'M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6V11c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1z',0]]
+  .map(([l,v,ic,hot])=>`<div class="stat${hot?' hot':''}"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="#e5243b"><path d="${ic}"/></svg></i><div><strong>${v}</strong><span>${l}</span></div></div>`).join('');
+
+ const s=q.trim().toLowerCase();
+ let list=data.filter(p=>{const d=daysLeft(p);if(view==='up'&&d<0||view==='past'&&d>=0)return false;
+  return !s||[p.name,p.pass,p.notes,fmt(p.fly)].some(x=>String(x||'').toLowerCase().includes(s))});
+ list.sort((a,b)=>{let x=a[sortK],y=b[sortK];if(sortK==='rem'){x=x??99;y=y??99}if(sortK==='price'){x=x??-1;y=y??-1}
+  if(typeof x==='string'||typeof y==='string'){x=String(x??'￿').toLowerCase();y=String(y??'￿').toLowerCase()}return (x>y?1:x<y?-1:0)*(asc?1:-1)});
+
+ $('head').innerHTML=cols.map(([t,k])=>`<th ${k?`data-k="${k}"`:''} class="${k===sortK?'on':''}">${t}${k===sortK?(asc?' ↑':' ↓'):''}</th>`).join('');
+ $('rows').innerHTML=list.map((p,i)=>`<tr data-id="${p.id}" class="${urgent(p)?'urg':''} ${daysLeft(p)<0?'past':''}" tabindex="0">
+  <td>${i+1}</td><td class="nm">${esc(p.name)}</td><td class="mono">${esc(p.pass)||'—'}</td><td>${fmt(p.exp)}</td><td>${money(p.price)}</td>
+  <td class="nm">${fmt(p.fly)}</td><td>${tag(p)}</td><td>${remTxt(p)}</td><td title="${esc(p.notes)}">${esc(p.notes)}</td></tr>`).join('');
+ $('cards').innerHTML=list.map(p=>`<div class="card ${urgent(p)?'urg':''}" data-id="${p.id}" tabindex="0">
+  <h3>${esc(p.name)} ${tag(p)}</h3>
+  <p><span>✈ ${fmtL(parse(p.fly))}</span><span>${money(p.price)}</span></p>
+  <p><span class="mono">🪪 ${esc(p.pass)||'—'}</span><span>${p.exp?'exp. '+fmt(p.exp):''}</span></p>
+  <p><span>${p.rem?`🔔 Reminder ${p.rem} day${p.rem>1?'s':''} before`:'🔕 No reminder'}</span></p>
+  ${p.notes?`<span class="note">${esc(p.notes)}</span>`:''}</div>`).join('');
+ const none=!list.length;
+ $('empty').hidden=!none;
+ $('empty').innerHTML=s?'<div style="font-size:44px">🔍</div><h3>No matches</h3>Try another name or passport number.':'<div style="font-size:44px">🎫</div><h3>No passengers here</h3>Click “New passenger” to add one.';
+ document.querySelector('.grid').style.display=none?'none':'';
+ const due=dueNow().filter(p=>!seen.has(key(p)));
+ $('bellN').hidden=!due.length;$('bellN').textContent=due.length;
+}
+const key=p=>`${p.id}|${p.fly}|${p.rem}`;
+
+/* form */
+function chips(){$('chips').innerHTML=[null,1,2,3,4,5,6,7].map(d=>`<button type="button" data-d="${d}" class="${rem===d?'on':''}">${d==null?'Off':d+' day'+(d>1?'s':'')}</button>`).join('');hint()}
+function hint(){const f=parse($('fly').value);if(!rem){$('hint').textContent='🔕 No reminder will be sent.';return}
+ if(!f){$('hint').textContent=`🔔 Reminder at ${cfg.time}, ${rem} day${rem>1?'s':''} before the flight.`;return}
+ const [h,m]=cfg.time.split(':').map(Number);const on=new Date(f.getFullYear(),f.getMonth(),f.getDate()-rem,h,m);
+ $('hint').textContent=on<new Date()?(f<today()?'This flight has already left.':'🔔 Reminder time has passed — it will show right after saving.'):`🔔 Reminder on ${fmtL(on)} at ${cfg.time}.`}
+function open(id){
+ const p=data.find(x=>x.id===id);editId=p?id:null;
+ $('fT').textContent=p?'Edit passenger':'New passenger';$('saveT').textContent=p?'Save changes':'Add passenger';$('del').hidden=!p;
+ $('name').value=p?.name||'';$('pass').value=p?.pass||'';$('exp').value=p?.exp||'';$('fly').value=p?.fly||'';
+ $('price').value=p?.price??'';$('notes').value=p?.notes||'';rem=p?p.rem:3;
+ ['eName','eFly','ePrice'].forEach(e=>$(e).textContent='');document.querySelectorAll('.cur').forEach(e=>e.textContent=cfg.cur);
+ chips();show('formV');setTimeout(()=>$('name').focus(),30)}
+function submit(){
+ const name=$('name').value.trim(),fly=$('fly').value,pr=$('price').value.trim().replace(',','.');
+ $('eName').textContent=name?'':'Enter the name';$('eFly').textContent=fly?'':'Choose the flight date';
+ const bad=pr&&isNaN(Number(pr));$('ePrice').textContent=bad?'Not a number':'';
+ if(!name||!fly||bad)return;
+ const p={id:editId??Math.max(0,...data.map(x=>x.id))+1,name,pass:$('pass').value.trim().toUpperCase(),exp:$('exp').value||null,price:pr?Number(pr):null,fly,rem,notes:$('notes').value.trim()};
+ data=editId!=null?data.map(x=>x.id===editId?p:x):[...data,p];
+ hide('formV');save();toast(editId!=null?'✓ Passenger updated':'✓ Passenger added');checkDue()}
+
+/* dialogs */
+let lastFocus=null;
+const show=id=>{lastFocus=document.activeElement;$(id).classList.add('open')};
+const hide=id=>{$(id).classList.remove('open');lastFocus?.focus?.()};
+document.querySelectorAll('.veil').forEach(v=>{v.addEventListener('click',e=>{if(e.target===v||e.target.closest('[data-close]'))hide(v.id)})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const o=[...document.querySelectorAll('.veil.open')].pop();if(o)hide(o.id)}});
+
+let tt;function toast(html){const t=$('toast');t.innerHTML=html;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),4500)}
+
+function showRem(){
+ const due=dueNow(),next=data.filter(p=>{const a=fireAt(p);return a&&a>new Date()}).sort((a,b)=>fireAt(a)-fireAt(b)).slice(0,6);
+ $('remList').innerHTML=(due.length?'<div class="lbl" style="margin-top:4px">DUE NOW</div>'+due.map(p=>`<div class="rem"><span style="font-size:22px">🔔</span><div><b>${remTitle(p)}</b><small>${esc(remBody(p))}</small></div></div>`).join(''):'<p class="hint">No reminders are due right now.</p>')+
+  (next.length?'<div class="lbl">COMING UP</div>'+next.map(p=>{const a=fireAt(p);return `<div class="rem"><span style="font-size:22px">⏰</span><div><b>${esc(p.name)}</b><small>Reminder on ${fmtL(a)} at ${cfg.time} · flight ${fmt(p.fly)}</small></div></div>`}).join(''):'');
+ due.forEach(p=>seen.add(key(p)));store.set('seen',[...seen]);render();show('remV')}
+function checkDue(){const d=dueNow().filter(p=>!seen.has(key(p)));if(d.length){const p=d[0];toast(`<span style="font-size:22px">🔔</span><div><b>${remTitle(p)}</b><br><small style="color:var(--dim)">${esc(remBody(p))}${d.length>1?` · +${d.length-1} more`:''}</small></div>`)}render()}
+
+/* events */
+$('add').onclick=$('fab').onclick=()=>open(null);
+$('q').oninput=e=>{q=e.target.value;render()};
+$('seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;[...$('seg').children].forEach(x=>x.classList.toggle('on',x===b));render()};
+$('head').onclick=e=>{const k=e.target.closest('th')?.dataset.k;if(!k)return;asc=k===sortK?!asc:true;sortK=k;render()};
+const pick=e=>{const el=e.target.closest('[data-id]');if(el)open(Number(el.dataset.id))};
+$('rows').onclick=$('cards').onclick=pick;
+$('rows').onkeydown=$('cards').onkeydown=e=>{if(e.key==='Enter')pick(e)};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;rem=b.dataset.d==='null'?null:Number(b.dataset.d);chips()};
+$('fly').oninput=hint;
+$('save').onclick=submit;$('form').onsubmit=e=>{e.preventDefault();submit()};
+$('del').onclick=()=>{const p=data.find(x=>x.id===editId);$('askTxt').textContent=`${p.name} will be removed. This cannot be undone.`;show('askV')};
+$('askOk').onclick=()=>{data=data.filter(x=>x.id!==editId);hide('askV');hide('formV');save();toast('✓ Passenger deleted')};
+$('bellBtn').onclick=showRem;
+$('setBtn').onclick=()=>{$('rt').value=cfg.time;$('cur').value=cfg.cur;show('setV')};
+$('saveSet').onclick=()=>{cfg={time:$('rt').value||'09:00',cur:$('cur').value.trim()||'€'};store.set('cfg',cfg);hide('setV');render();toast('✓ Settings saved')};
+$('reset').onclick=()=>{data=samples();seen=new Set();store.set('seen',[]);hide('setV');save();toast('✓ Sample data restored');checkDue()};
+
+render();checkDue();setInterval(checkDue,60000);
+}
+</script>
+</body>
+</html>

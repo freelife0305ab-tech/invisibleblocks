@@ -58,6 +58,11 @@ tr.past td{color:var(--dim)}
 .t-fill{color:#fff;background:var(--red);border-color:var(--red)}
 .t-dim{color:var(--dim);border-color:#44444c;background:rgba(154,154,166,.1)}
 .bell{color:var(--red)}
+.ic{vertical-align:-3px;flex:none}
+.rem>svg{flex:none}
+.empty svg{display:block;margin:0 auto}
+.del{display:inline-flex;align-items:center;gap:6px}
+.f input[type=time]::-webkit-calendar-picker-indicator{filter:invert(.8)}
 .cards{display:none;gap:10px}
 .card{background:var(--s);border:1px solid var(--b);border-radius:14px;padding:14px;cursor:pointer}
 .card.urg{border-color:rgba(229,36,59,.7)}
@@ -134,7 +139,7 @@ tr.past td{color:var(--dim)}
 <button class="btn fab" id="fab" aria-label="New passenger">+</button>
 
 <div class="veil" id="formV"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="fTitle">
- <h2 id="fTitle"><span id="fT">New passenger</span><button class="btn icon" data-close aria-label="Close">✕</button></h2>
+ <h2 id="fTitle"><span id="fT">New passenger</span><button class="btn icon" data-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></h2>
  <form class="body" id="form" novalidate>
   <div class="lbl">PASSENGER</div>
   <div class="f"><label for="name">Full name *</label><input id="name" autocomplete="off"><span class="err" id="eName"></span></div>
@@ -145,6 +150,9 @@ tr.past td{color:var(--dim)}
   <div class="lbl">FLIGHT &amp; TICKET</div>
   <div class="row">
    <div class="f"><label for="fly">Flight date *</label><input id="fly" type="date"><span class="err" id="eFly"></span></div>
+   <div class="f"><label for="ftime">Flight time</label><input id="ftime" type="time"><span class="hint" id="tHint" style="margin:0"></span></div>
+  </div>
+  <div class="row">
    <div class="f"><label for="price">Ticket price (<span class="cur"></span>)</label><input id="price" inputmode="decimal"><span class="err" id="ePrice"></span></div>
   </div>
   <div class="lbl">REMINDER BEFORE THE FLIGHT</div>
@@ -153,11 +161,11 @@ tr.past td{color:var(--dim)}
   <div class="lbl">NOTES</div>
   <div class="f"><textarea id="notes" rows="3" placeholder="Route, airline, phone number, anything else…"></textarea></div>
  </form>
- <div class="acts"><button class="del" id="del" type="button">🗑 Delete</button><span class="sp"></span><button class="btn ghost" data-close type="button">Cancel</button><button class="btn" id="save" type="button">✓ <span id="saveT">Add passenger</span></button></div>
+ <div class="acts"><button class="del" id="del" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z"/></svg>Delete</button><span class="sp"></span><button class="btn ghost" data-close type="button">Cancel</button><button class="btn" id="save" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg><span id="saveT">Add passenger</span></button></div>
 </div></div>
 
 <div class="veil" id="setV"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="sTitle">
- <h2 id="sTitle">Settings<button class="btn icon" data-close aria-label="Close">✕</button></h2>
+ <h2 id="sTitle">Settings<button class="btn icon" data-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></h2>
  <div class="body">
   <div class="row">
    <div class="f"><label for="rt">Reminder time</label><input id="rt" type="time"></div>
@@ -170,7 +178,7 @@ tr.past td{color:var(--dim)}
 </div></div>
 
 <div class="veil" id="remV"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="rTitle">
- <h2 id="rTitle">Reminders<button class="btn icon" data-close aria-label="Close">✕</button></h2>
+ <h2 id="rTitle">Reminders<button class="btn icon" data-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></h2>
  <div class="body" id="remList"></div>
 </div></div>
 
@@ -196,11 +204,25 @@ const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','De
 const fmt=s=>{const d=parse(s);return d?`${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`:'—'};
 const fmtL=d=>`${DAY[d.getDay()]}, ${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`;
 const daysLeft=p=>Math.round((parse(p.fly)-today())/864e5);
+const PATHS={bell:'M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6V11c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1z',
+ off:'M20 18.69 7.84 6.14 5.27 3.49 4 4.76l2.8 2.8v.01C6.28 8.56 6 9.74 6 11v5l-2 2v1h13.73l2 2L21 19.72zM12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-7.32V11c0-3.08-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68c-.15.03-.29.08-.42.12-.1.03-.2.07-.3.11h-.01l-.03.01c-.23.09-.46.2-.68.31z',
+ plane:'M2.5 19h19v2h-19zm19.57-9.36c-.21-.8-1.04-1.28-1.84-1.06L14.92 10l-6.9-6.43-1.93.51 4.14 7.17-4.97 1.33-1.97-1.54-1.45.39 2.59 4.49L21 11.49c.81-.23 1.28-1.05 1.07-1.85z',
+ card:'M20 3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM9 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm6 10H3v-1c0-2 4-3.1 6-3.1s6 1.1 6 3.1zm4-4h-4v-2h4zm0-4h-4V7h4z',
+ clock:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.2 14.2L11 13V7h1.5v5.2l4.5 2.7z',
+ search:'M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z',
+ ticket:'M22 10V6a2 2 0 0 0-2-2H4a2 2 0 0 0-1.99 2v4A2 2 0 0 1 4 12a2 2 0 0 1-2 2v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4a2 2 0 0 1 0-4zm-9 7.5h-2v-2h2zm0-4.5h-2v-2h2zm0-4.5h-2v-2h2z',
+ check:'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+ close:'M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
+ trash:'M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z'};
+const ic=(n,sz=16,c='currentColor')=>`<svg class="ic" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="${c}" aria-hidden="true"><path d="${PATHS[n]}"/></svg>`;
+const t12=t=>{if(!t)return '';const [h,m]=t.split(':').map(Number);return `${h%12||12}:${pad(m)} ${h<12?'AM':'PM'}`};
+const when=p=>p.time?`${fmt(p.fly)}, ${t12(p.time)}`:fmt(p.fly);
+const whenL=p=>p.time?`${fmtL(parse(p.fly))}, ${t12(p.time)}`:fmtL(parse(p.fly));
 
 const samples=()=>[
- {id:1,name:'Ana Kovač',pass:'AB1234567',exp:plus(1600),price:289,fly:plus(2),rem:3,notes:'SJJ → IST, Turkish Airlines'},
- {id:2,name:'Marko Petrović',pass:'P09876543',exp:plus(700),price:455.5,fly:plus(6),rem:7,notes:'Return flight 24 Dec'},
- {id:3,name:'Lejla Hodžić',pass:'BH5566778',exp:plus(1100),price:199,fly:plus(20),rem:null,notes:''},
+ {id:1,name:'Ana Kovač',pass:'AB1234567',exp:plus(1600),price:289,fly:plus(2),time:'15:00',rem:3,notes:'SJJ to IST, Turkish Airlines'},
+ {id:2,name:'Marko Petrović',pass:'P09876543',exp:plus(700),price:455.5,fly:plus(6),time:'05:16',rem:7,notes:'Return flight 24 Dec'},
+ {id:3,name:'Lejla Hodžić',pass:'BH5566778',exp:plus(1100),price:199,fly:plus(20),time:'21:40',rem:null,notes:''},
 ];
 let data=store.get('passengers',null)||samples();
 let cfg=Object.assign({time:'09:00',cur:'€'},store.get('cfg',{}));
@@ -210,15 +232,15 @@ const money=v=>v==null||v===''?'—':`${Number(v).toLocaleString('en-GB',{minimu
 
 const fireAt=p=>{if(!p.rem)return null;const d=parse(p.fly);const [h,m]=cfg.time.split(':').map(Number);return new Date(d.getFullYear(),d.getMonth(),d.getDate()-p.rem,h,m)};
 const dueNow=()=>data.filter(p=>{const a=fireAt(p);return a&&a<=new Date()&&daysLeft(p)>=0});
-const remTitle=p=>{const d=daysLeft(p);return d<=0?'✈ Flight today':d===1?'✈ Flight tomorrow':`✈ Flight in ${d} days`};
-const remBody=p=>`${p.name} — ${fmtL(parse(p.fly))}${p.pass?' · Passport '+p.pass:''}`;
+const remTitle=p=>{const d=daysLeft(p);return d<=0?'Flight today':d===1?'Flight tomorrow':`Flight in ${d} days`};
+const remBody=p=>`${p.name} — ${whenL(p)}${p.pass?' · Passport '+p.pass:''}`;
 
 function tag(p){const d=daysLeft(p);if(d<0)return '<span class="tag t-dim">Flown</span>';if(d===0)return '<span class="tag t-fill">Today</span>';
  const soon=p.rem?d<=p.rem:d<=3;return `<span class="tag ${soon?'t-red':'t-dim'}">${d===1?'Tomorrow':d+' days'}</span>`}
 const urgent=p=>{const d=daysLeft(p);return d>=0&&p.rem&&d<=p.rem};
-const remTxt=p=>p.rem?`<span class="bell">🔔</span> ${p.rem} day${p.rem>1?'s':''} before`:'<span style="color:var(--dim)">Off</span>';
+const remTxt=p=>p.rem?`<span class="bell">${ic('bell')}</span> ${p.rem} day${p.rem>1?'s':''} before`:'<span style="color:var(--dim)">Off</span>';
 
-const cols=[['#',null],['PASSENGER NAME','name'],['PASSPORT NO.','pass'],['PASSPORT EXPIRY','exp'],['TICKET PRICE','price'],['FLIGHT DATE','fly'],['STATUS',null],['REMINDER','rem'],['NOTES',null]];
+const cols=[['#',null],['PASSENGER NAME','name'],['PASSPORT NO.','pass'],['PASSPORT EXPIRY','exp'],['TICKET PRICE','price'],['FLIGHT DATE & TIME','fly'],['STATUS',null],['REMINDER','rem'],['NOTES',null]];
 
 function render(){
  const up=data.filter(p=>daysLeft(p)>=0),wk=up.filter(p=>daysLeft(p)<=7).length;
@@ -230,22 +252,22 @@ function render(){
  const s=q.trim().toLowerCase();
  let list=data.filter(p=>{const d=daysLeft(p);if(view==='up'&&d<0||view==='past'&&d>=0)return false;
   return !s||[p.name,p.pass,p.notes,fmt(p.fly)].some(x=>String(x||'').toLowerCase().includes(s))});
- list.sort((a,b)=>{let x=a[sortK],y=b[sortK];if(sortK==='rem'){x=x??99;y=y??99}if(sortK==='price'){x=x??-1;y=y??-1}
+ list.sort((a,b)=>{let x=a[sortK],y=b[sortK];if(sortK==='fly'){x=a.fly+(a.time||'99');y=b.fly+(b.time||'99')}if(sortK==='rem'){x=x??99;y=y??99}if(sortK==='price'){x=x??-1;y=y??-1}
   if(typeof x==='string'||typeof y==='string'){x=String(x??'￿').toLowerCase();y=String(y??'￿').toLowerCase()}return (x>y?1:x<y?-1:0)*(asc?1:-1)});
 
- $('head').innerHTML=cols.map(([t,k])=>`<th ${k?`data-k="${k}"`:''} class="${k===sortK?'on':''}">${t}${k===sortK?(asc?' ↑':' ↓'):''}</th>`).join('');
+ $('head').innerHTML=cols.map(([t,k])=>`<th ${k?`data-k="${k}"`:''} class="${k===sortK?'on':''}">${t}${k===sortK?(asc?' ▲':' ▼'):''}</th>`).join('');
  $('rows').innerHTML=list.map((p,i)=>`<tr data-id="${p.id}" class="${urgent(p)?'urg':''} ${daysLeft(p)<0?'past':''}" tabindex="0">
   <td>${i+1}</td><td class="nm">${esc(p.name)}</td><td class="mono">${esc(p.pass)||'—'}</td><td>${fmt(p.exp)}</td><td>${money(p.price)}</td>
-  <td class="nm">${fmt(p.fly)}</td><td>${tag(p)}</td><td>${remTxt(p)}</td><td title="${esc(p.notes)}">${esc(p.notes)}</td></tr>`).join('');
+  <td class="nm">${when(p)}</td><td>${tag(p)}</td><td>${remTxt(p)}</td><td title="${esc(p.notes)}">${esc(p.notes)}</td></tr>`).join('');
  $('cards').innerHTML=list.map(p=>`<div class="card ${urgent(p)?'urg':''}" data-id="${p.id}" tabindex="0">
   <h3>${esc(p.name)} ${tag(p)}</h3>
-  <p><span>✈ ${fmtL(parse(p.fly))}</span><span>${money(p.price)}</span></p>
-  <p><span class="mono">🪪 ${esc(p.pass)||'—'}</span><span>${p.exp?'exp. '+fmt(p.exp):''}</span></p>
-  <p><span>${p.rem?`🔔 Reminder ${p.rem} day${p.rem>1?'s':''} before`:'🔕 No reminder'}</span></p>
+  <p><span>${ic('plane',16,'#9a9aa6')} ${whenL(p)}</span><span>${money(p.price)}</span></p>
+  <p><span class="mono">${ic('card',16,'#9a9aa6')} ${esc(p.pass)||'—'}</span><span>${p.exp?'exp. '+fmt(p.exp):''}</span></p>
+  <p><span>${p.rem?`${ic('bell',16,'#e5243b')} Reminder ${p.rem} day${p.rem>1?'s':''} before`:`${ic('off',16,'#9a9aa6')} No reminder`}</span></p>
   ${p.notes?`<span class="note">${esc(p.notes)}</span>`:''}</div>`).join('');
  const none=!list.length;
  $('empty').hidden=!none;
- $('empty').innerHTML=s?'<div style="font-size:44px">🔍</div><h3>No matches</h3>Try another name or passport number.':'<div style="font-size:44px">🎫</div><h3>No passengers here</h3>Click “New passenger” to add one.';
+ $('empty').innerHTML=s?`${ic('search',48,'#8e1222')}`+'<h3>No matches</h3>Try another name or passport number.':`${ic('ticket',48,'#8e1222')}`+'<h3>No passengers here</h3>Click “New passenger” to add one.';
  document.querySelector('.grid').style.display=none?'none':'';
  const due=dueNow().filter(p=>!seen.has(key(p)));
  $('bellN').hidden=!due.length;$('bellN').textContent=due.length;
@@ -254,14 +276,14 @@ const key=p=>`${p.id}|${p.fly}|${p.rem}`;
 
 /* form */
 function chips(){$('chips').innerHTML=[null,1,2,3,4,5,6,7].map(d=>`<button type="button" data-d="${d}" class="${rem===d?'on':''}">${d==null?'Off':d+' day'+(d>1?'s':'')}</button>`).join('');hint()}
-function hint(){const f=parse($('fly').value);if(!rem){$('hint').textContent='🔕 No reminder will be sent.';return}
- if(!f){$('hint').textContent=`🔔 Reminder at ${cfg.time}, ${rem} day${rem>1?'s':''} before the flight.`;return}
+function hint(){const f=parse($('fly').value);if(!rem){$('hint').textContent='No reminder will be sent.';return}
+ if(!f){$('hint').textContent=`Reminder at ${t12(cfg.time)}, ${rem} day${rem>1?'s':''} before the flight.`;return}
  const [h,m]=cfg.time.split(':').map(Number);const on=new Date(f.getFullYear(),f.getMonth(),f.getDate()-rem,h,m);
- $('hint').textContent=on<new Date()?(f<today()?'This flight has already left.':'🔔 Reminder time has passed — it will show right after saving.'):`🔔 Reminder on ${fmtL(on)} at ${cfg.time}.`}
+ $('hint').textContent=on<new Date()?(f<today()?'This flight has already left.':'Reminder time has passed — it will show right after saving.'):`Reminder on ${fmtL(on)} at ${t12(cfg.time)}.`}
 function open(id){
  const p=data.find(x=>x.id===id);editId=p?id:null;
  $('fT').textContent=p?'Edit passenger':'New passenger';$('saveT').textContent=p?'Save changes':'Add passenger';$('del').hidden=!p;
- $('name').value=p?.name||'';$('pass').value=p?.pass||'';$('exp').value=p?.exp||'';$('fly').value=p?.fly||'';
+ $('name').value=p?.name||'';$('pass').value=p?.pass||'';$('exp').value=p?.exp||'';$('fly').value=p?.fly||'';$('ftime').value=p?.time||'';tHint();
  $('price').value=p?.price??'';$('notes').value=p?.notes||'';rem=p?p.rem:3;
  ['eName','eFly','ePrice'].forEach(e=>$(e).textContent='');document.querySelectorAll('.cur').forEach(e=>e.textContent=cfg.cur);
  chips();show('formV');setTimeout(()=>$('name').focus(),30)}
@@ -270,9 +292,9 @@ function submit(){
  $('eName').textContent=name?'':'Enter the name';$('eFly').textContent=fly?'':'Choose the flight date';
  const bad=pr&&isNaN(Number(pr));$('ePrice').textContent=bad?'Not a number':'';
  if(!name||!fly||bad)return;
- const p={id:editId??Math.max(0,...data.map(x=>x.id))+1,name,pass:$('pass').value.trim().toUpperCase(),exp:$('exp').value||null,price:pr?Number(pr):null,fly,rem,notes:$('notes').value.trim()};
+ const p={id:editId??Math.max(0,...data.map(x=>x.id))+1,name,pass:$('pass').value.trim().toUpperCase(),exp:$('exp').value||null,price:pr?Number(pr):null,fly,time:$('ftime').value||null,rem,notes:$('notes').value.trim()};
  data=editId!=null?data.map(x=>x.id===editId?p:x):[...data,p];
- hide('formV');save();toast(editId!=null?'✓ Passenger updated':'✓ Passenger added');checkDue()}
+ hide('formV');save();toast(editId!=null?'Passenger updated':'Passenger added');checkDue()}
 
 /* dialogs */
 let lastFocus=null;
@@ -285,10 +307,10 @@ let tt;function toast(html){const t=$('toast');t.innerHTML=html;t.classList.add(
 
 function showRem(){
  const due=dueNow(),next=data.filter(p=>{const a=fireAt(p);return a&&a>new Date()}).sort((a,b)=>fireAt(a)-fireAt(b)).slice(0,6);
- $('remList').innerHTML=(due.length?'<div class="lbl" style="margin-top:4px">DUE NOW</div>'+due.map(p=>`<div class="rem"><span style="font-size:22px">🔔</span><div><b>${remTitle(p)}</b><small>${esc(remBody(p))}</small></div></div>`).join(''):'<p class="hint">No reminders are due right now.</p>')+
-  (next.length?'<div class="lbl">COMING UP</div>'+next.map(p=>{const a=fireAt(p);return `<div class="rem"><span style="font-size:22px">⏰</span><div><b>${esc(p.name)}</b><small>Reminder on ${fmtL(a)} at ${cfg.time} · flight ${fmt(p.fly)}</small></div></div>`}).join(''):'');
+ $('remList').innerHTML=(due.length?'<div class="lbl" style="margin-top:4px">DUE NOW</div>'+due.map(p=>`<div class="rem">${ic('bell',22,'#e5243b')}<div><b>${remTitle(p)}</b><small>${esc(remBody(p))}</small></div></div>`).join(''):'<p class="hint">No reminders are due right now.</p>')+
+  (next.length?'<div class="lbl">COMING UP</div>'+next.map(p=>{const a=fireAt(p);return `<div class="rem">${ic('clock',22,'#9a9aa6')}<div><b>${esc(p.name)}</b><small>Reminder on ${fmtL(a)} at ${t12(cfg.time)} · flight ${esc(when(p))}</small></div></div>`}).join(''):'');
  due.forEach(p=>seen.add(key(p)));store.set('seen',[...seen]);render();show('remV')}
-function checkDue(){const d=dueNow().filter(p=>!seen.has(key(p)));if(d.length){const p=d[0];toast(`<span style="font-size:22px">🔔</span><div><b>${remTitle(p)}</b><br><small style="color:var(--dim)">${esc(remBody(p))}${d.length>1?` · +${d.length-1} more`:''}</small></div>`)}render()}
+function checkDue(){const d=dueNow().filter(p=>!seen.has(key(p)));if(d.length){const p=d[0];toast(`${ic('bell',22,'#e5243b')}<div><b>${remTitle(p)}</b><br><small style="color:var(--dim)">${esc(remBody(p))}${d.length>1?` · +${d.length-1} more`:''}</small></div>`)}render()}
 
 /* events */
 $('add').onclick=$('fab').onclick=()=>open(null);
@@ -300,13 +322,15 @@ $('rows').onclick=$('cards').onclick=pick;
 $('rows').onkeydown=$('cards').onkeydown=e=>{if(e.key==='Enter')pick(e)};
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;rem=b.dataset.d==='null'?null:Number(b.dataset.d);chips()};
 $('fly').oninput=hint;
+function tHint(){$('tHint').textContent=$('ftime').value?t12($('ftime').value):'Optional, e.g. 3:00 PM'}
+$('ftime').oninput=tHint;
 $('save').onclick=submit;$('form').onsubmit=e=>{e.preventDefault();submit()};
 $('del').onclick=()=>{const p=data.find(x=>x.id===editId);$('askTxt').textContent=`${p.name} will be removed. This cannot be undone.`;show('askV')};
-$('askOk').onclick=()=>{data=data.filter(x=>x.id!==editId);hide('askV');hide('formV');save();toast('✓ Passenger deleted')};
+$('askOk').onclick=()=>{data=data.filter(x=>x.id!==editId);hide('askV');hide('formV');save();toast('Passenger deleted')};
 $('bellBtn').onclick=showRem;
 $('setBtn').onclick=()=>{$('rt').value=cfg.time;$('cur').value=cfg.cur;show('setV')};
-$('saveSet').onclick=()=>{cfg={time:$('rt').value||'09:00',cur:$('cur').value.trim()||'€'};store.set('cfg',cfg);hide('setV');render();toast('✓ Settings saved')};
-$('reset').onclick=()=>{data=samples();seen=new Set();store.set('seen',[]);hide('setV');save();toast('✓ Sample data restored');checkDue()};
+$('saveSet').onclick=()=>{cfg={time:$('rt').value||'09:00',cur:$('cur').value.trim()||'€'};store.set('cfg',cfg);hide('setV');render();toast('Settings saved')};
+$('reset').onclick=()=>{data=samples();seen=new Set();store.set('seen',[]);hide('setV');save();toast('Sample data restored');checkDue()};
 
 render();checkDue();setInterval(checkDue,60000);
 }
